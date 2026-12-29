@@ -43,7 +43,7 @@ def _not_empty(value: Any) -> None:
 
 
 def _non_empty_items(value: "list[str]") -> None:
-    if any(not item for item in value):
+    if any(not item.strip() for item in value):
         raise ValueError("must not contain empty strings")
 
 

@@ -75,6 +75,7 @@ def test_profiles(box: Sandbox) -> None:
         ("[profile.default.remote]\npath = '/my-files'", "below /my-files/"),
         ("[profile.default.remote]\ncredentials_store = 'unsafe_file'", "keychain"),
         ("[profile.default]\nremote = 1", "must be a table"),
+        ("[profile.default.hooks]\npre_backup = ['  ']", "empty strings"),
     ],
 )
 def test_rejects(box: Sandbox, text: str, message: str) -> None:
