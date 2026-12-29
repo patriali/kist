@@ -23,11 +23,11 @@ SYSTEM_UNIT_DIR = Path("/etc/systemd/system")
 def program() -> "list[str]":
     """The command that starts this program from a job with a bare environment."""
     started = Path(sys.argv[0]).resolve()
-    if started.is_file() and started.name != "__main__.py" and started.suffix != ".py":
+    if started.is_file() and started.name.startswith(APP_NAME):
         if started.suffix == ".pyz":
             return [sys.executable, str(started)]
         return [str(started)]
-    return [sys.executable, "-m", __package__ or APP_NAME]
+    return [sys.executable, "-m", APP_NAME]
 
 
 def _job_path(env: Mapping[str, str]) -> str:

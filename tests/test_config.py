@@ -5,15 +5,15 @@ from pathlib import Path
 import pytest
 from conftest import Sandbox
 
-from pdbackup.config import SCHEMA, load
+from pdbackup.config import SCHEMA, Config, load
 from pdbackup.config.schema import TEMPLATE
 from pdbackup.config.toml import loads
 from pdbackup.errors import ConfigError
 from pdbackup.remote_path import RemoteRoot
 
 
-def _load(box: Sandbox, **kwargs: str):  # type: ignore[no-untyped-def]
-    return load(box.env, system_dir=box.system_dir, **kwargs)
+def _load(box: Sandbox, explicit: "str | None" = None, profile: "str | None" = None) -> Config:
+    return load(box.env, explicit, profile, box.system_dir)
 
 
 def _retries(value: int, profile: str = "default") -> str:

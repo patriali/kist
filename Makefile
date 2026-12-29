@@ -8,4 +8,4 @@ check:
 	$(PYTHON) -m ruff format --check .
 	$(PYTHON) -m mypy
 	$(PYTHON) -m mypy --python-version 3.10 src/pdbackup tests
-	$(PYTHON) -m pytest -q
+	$(PYTHON) -m pytest -q -n auto
