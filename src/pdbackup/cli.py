@@ -1,6 +1,7 @@
 """Command-line entry point."""
 
 import os
+import signal
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -8,7 +9,17 @@ from typing import Optional, TextIO
 
 from .args import Command, Invocation, Option, parse
 from .commands import config as config_commands
+from .commands import schedule as schedule_commands
+from .commands.backup import backup
 from .commands.doctor import doctor
+from .commands.init import init
+from .commands.prune import prune
+from .commands.restore import restore
+from .commands.run import run
+from .commands.snapshots import list_snapshots
+from .commands.status import status
+from .commands.sync import sync
+from .commands.verify import verify
 from .config.loader import SYSTEM_DIR
 from .console import Console
 from .constants import APP_NAME, LICENSE_NOTICE, VERSION
@@ -22,27 +33,61 @@ GLOBAL_OPTIONS = (
     Option("quiet", "q", help="print only problems"),
     Option("verbose", "v", help="print more detail"),
     Option("yes", "y", help="answer yes to confirmations"),
+    Option("system", help="system scope: back up as root with /etc configuration"),
     Option("json", help="print results as JSON"),
     Option("help", "h", help="show help and exit"),
     Option("version", "V", help="show version and exit"),
 )
 
 
-def _later(name: str, summary: str) -> Command:
-    return Command(name, summary, implemented=False)
-
-
 COMMANDS = (
-    _later("init", "set up configuration, repository, password and remote folder"),
-    _later("run", "back up, upload, and apply retention if due"),
-    _later("backup", "take a local snapshot"),
-    _later("sync", "mirror the repository to Proton Drive"),
-    _later("list", "show snapshots"),
-    _later("restore", "restore files"),
-    _later("verify", "check the repository and the remote copy"),
-    _later("prune", "apply the retention policy"),
-    _later("status", "show the last success, sizes and pending uploads"),
-    _later("schedule", "install, remove or show the daily job"),
+    Command(
+        "init",
+        "set up configuration, repository, password and remote folder",
+        options=(Option("recovery-saved", help="confirm the recovery details are saved"),),
+    ),
+    Command(
+        "run",
+        "back up, upload, and apply retention if due",
+        options=(Option("if-due", help="do nothing if a recent run succeeded"),),
+    ),
+    Command("backup", "take a local snapshot"),
+    Command(
+        "sync",
+        "mirror the repository to Proton Drive",
+        options=(Option("reconcile", help="list the remote again before comparing"),),
+    ),
+    Command("list", "show snapshots"),
+    Command(
+        "restore",
+        "restore files",
+        operands="SNAPSHOT",
+        options=(
+            Option("target", "t", "DIR", "restore into DIR (default: a new directory)"),
+            Option("include", "i", "PATTERN", "restore only matching paths", repeat=True),
+            Option("overwrite", help="allow existing files to be replaced"),
+            Option("from-remote", help="download the repository from Proton Drive first"),
+            Option("remote", "", "PATH", "Proton Drive folder holding the backup"),
+            Option("repository", "", "DIR", "local repository to use"),
+            Option("password-file", "", "FILE", "read the repository password from FILE"),
+        ),
+    ),
+    Command(
+        "verify",
+        "check the repository and the remote copy",
+        options=(Option("sample", "", "N", "download N random files and check their hashes"),),
+    ),
+    Command("prune", "apply the retention policy locally, then remotely"),
+    Command("status", "show the last success, sizes and pending uploads"),
+    Command(
+        "schedule",
+        "install, remove or show the daily job",
+        subcommands=(
+            Command("install", "create and enable the job"),
+            Command("remove", "disable and delete the job"),
+            Command("show", "print the installed job"),
+        ),
+    ),
     Command(
         "config",
         "create and inspect the configuration",
@@ -61,6 +106,18 @@ COMMANDS = (
 )
 
 HANDLERS: "dict[str, Callable[[Context], Exit]]" = {
+    "init": init,
+    "run": run,
+    "backup": backup,
+    "sync": sync,
+    "list": list_snapshots,
+    "restore": restore,
+    "verify": verify,
+    "prune": prune,
+    "status": status,
+    "schedule install": schedule_commands.install,
+    "schedule remove": schedule_commands.remove,
+    "schedule show": schedule_commands.show,
     "config init": config_commands.init,
     "config check": config_commands.check,
     "config show": config_commands.show,
@@ -83,6 +140,8 @@ def help_text(invocation: Invocation) -> str:
     if command is None:
         listing = COMMANDS
     usage = f"Usage: {APP_NAME} [OPTION]... {words or 'COMMAND'}"
+    if chosen and chosen.operands:
+        usage += f" [{chosen.operands}]"
     if listing and words:
         usage += " COMMAND"
     about = chosen.summary if chosen else "encrypted Linux backups to Proton Drive"
@@ -102,10 +161,13 @@ def _dispatch(invocation: Invocation, context: Context) -> Exit:
         raise UsageError("missing command")
     if command.subcommands and subcommand is None:
         raise UsageError(f"'{command.name}' needs a command")
-    if not command.implemented:
-        raise AppError(f"'{command.name}' is not implemented yet")
-    if invocation.operands:
-        raise UsageError(f"extra operand '{invocation.operands[0]}'")
+    chosen = subcommand or command
+    allowed = 1 if chosen.operands else 0
+    if len(invocation.operands) > allowed:
+        raise UsageError(f"extra operand '{invocation.operands[allowed]}'")
+    context.operands = invocation.operands
+    if context.system_scope and os.geteuid() != 0:
+        raise AppError("--system must be run as root")
     name = " ".join(c.name for c in (command, subcommand) if c)
     return HANDLERS[name](context)
 
@@ -118,6 +180,9 @@ def main(
     system_dir: Path = SYSTEM_DIR,
 ) -> int:
     environment = os.environ if env is None else env
+    if argv is None:
+        # systemd stops jobs with SIGTERM; clean up the same way as for Ctrl-C.
+        signal.signal(signal.SIGTERM, signal.default_int_handler)
     console = Console(environment, out or sys.stdout, err or sys.stderr)
     try:
         invocation = parse(sys.argv[1:] if argv is None else argv, GLOBAL_OPTIONS, COMMANDS)

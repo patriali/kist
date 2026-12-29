@@ -10,6 +10,18 @@ from ..context import Context
 from ..errors import AppError, Exit
 
 
+def write_private(target: Path, text: str) -> None:
+    """Atomically write a file that only its owner can read."""
+    # mkstemp creates the file with mode 0600.
+    handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=".config-")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as stream:
+            stream.write(text)
+        Path(temporary).replace(target)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
 def init(context: Context) -> Exit:
     console = context.console
     target = Path(context.config_file or user_config_path(context.env))
@@ -23,14 +35,7 @@ def init(context: Context) -> Exit:
             raise AppError("not overwritten")
     if not dry_run:
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        # mkstemp creates the file with mode 0600; replace() makes the write atomic.
-        handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=".config-")
-        try:
-            with os.fdopen(handle, "w", encoding="utf-8") as stream:
-                stream.write(TEMPLATE)
-            Path(temporary).replace(target)
-        finally:
-            Path(temporary).unlink(missing_ok=True)
+        write_private(target, TEMPLATE)
     if console.json:
         console.data({"path": str(target), "written": not dry_run})
     else:
@@ -81,7 +86,7 @@ def show(context: Context) -> Exit:
 
 
 def path(context: Context) -> Exit:
-    files = config_files(context.env, context.config_file, context.system_dir)
+    files = config_files(context.env, context.config_file, context.system_dir, context.system_scope)
     if context.console.json:
         context.console.data([{"path": str(f), "exists": f.exists()} for f in files])
     else:

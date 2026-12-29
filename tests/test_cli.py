@@ -65,12 +65,6 @@ def test_version_layout(box: Sandbox) -> None:
     assert re.match(r"pdbackup \d+\.\d+\.\d+\nCopyright \(C\) ", run.out)
 
 
-def test_unimplemented_command_says_so(box: Sandbox) -> None:
-    run = box.run("backup")
-    assert run.code == 1
-    assert run.err == "pdbackup: 'backup' is not implemented yet\n"
-
-
 def test_runs_as_a_module() -> None:
     env = {**os.environ, "PYTHONPATH": str(SRC)}
     done = subprocess.run(

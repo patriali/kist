@@ -27,6 +27,11 @@ def _duration(value: str) -> None:
     parse_duration(value)
 
 
+def _rate(value: str) -> None:
+    if parse_size(value) <= 0:
+        raise ValueError("must be more than zero")
+
+
 def _non_negative(value: int) -> None:
     if value < 0:
         raise ValueError("must not be negative")
@@ -86,6 +91,7 @@ SCHEMA: "dict[str, Key]" = {
     "remote.max_size": Key("str", "400GiB", _size),
     "remote.credentials_store": Key("str", "keychain", _store),
     "remote.stall_timeout": Key("str", "5m", _duration),
+    "remote.min_upload_rate": Key("str", "128KiB", _rate),
     "remote.retries": Key("int", 3, _non_negative),
     "retention.keep_daily": Key("int", 7, _non_negative),
     "retention.keep_weekly": Key("int", 4, _non_negative),
@@ -128,6 +134,7 @@ path = "/my-files/Backups/{{hostname}}"
 max_size = "400GiB"
 credentials_store = "keychain"   # or "pass"
 stall_timeout = "5m"
+min_upload_rate = "128KiB"   # per second; slower than this counts as stalled
 retries = 3
 
 [profile.default.retention]

@@ -6,6 +6,8 @@ import signal
 import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -16,12 +18,19 @@ class Result:
     timed_out: bool = False
 
 
-def run(argv: Sequence[str], env: Mapping[str, str], timeout: float) -> Result:
+def run(
+    argv: Sequence[str],
+    env: Mapping[str, str],
+    timeout: float,
+    cwd: Optional[Path] = None,
+    stdin: Optional[str] = None,
+) -> Result:
     # A new session lets us kill helpers the program starts, too.
     process = subprocess.Popen(
         list(argv),
         env=dict(env),
-        stdin=subprocess.DEVNULL,
+        cwd=cwd,
+        stdin=subprocess.DEVNULL if stdin is None else subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         encoding="utf-8",
@@ -35,7 +44,7 @@ def run(argv: Sequence[str], env: Mapping[str, str], timeout: float) -> Result:
             os.killpg(process.pid, signal.SIGKILL)
 
     try:
-        out, err = process.communicate(timeout=timeout)
+        out, err = process.communicate(stdin, timeout=timeout)
     except subprocess.TimeoutExpired:
         kill()
         out, err = process.communicate()

@@ -38,3 +38,14 @@ class RemoteRoot:
         for segment in below:
             _check_segment(segment)
         return "/" + "/".join(self.segments + below)
+
+    def ancestors(self) -> "list[tuple[str, str]]":
+        """(parent, name) pairs needed to create the root folder itself.
+
+        This is the only access above the root: creating the configured folder
+        means naming its parents. Nothing is listed, changed or removed there.
+        """
+        return [
+            ("/" + "/".join(self.segments[:i]), self.segments[i])
+            for i in range(1, len(self.segments))
+        ]

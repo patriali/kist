@@ -25,3 +25,15 @@ class UsageError(AppError):
 
 class ConfigError(AppError):
     exit_code = Exit.CONFIG
+
+
+class AuthError(AppError):
+    exit_code = Exit.AUTH
+
+
+class UploadIncomplete(AppError):
+    exit_code = Exit.UPLOAD_INCOMPLETE
+
+
+class Locked(AppError):
+    exit_code = Exit.LOCKED

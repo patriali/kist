@@ -11,7 +11,7 @@ dependencies = []
 
 [project.optional-dependencies]
 # mypy 1.19 is the last series that can check against Python 3.9.
-dev = ["pytest", "ruff", "mypy>=1.18,<1.20"]
+dev = ["pytest", "pytest-xdist", "ruff", "mypy>=1.18,<1.20"]
 
 [project.scripts]
 pdbackup = "pdbackup.cli:main"

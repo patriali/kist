@@ -1,7 +1,6 @@
 """Merge the configuration layers and remember where each value came from."""
 
 import difflib
-import os
 import socket
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -26,12 +25,19 @@ class Config:
     values: "dict[str, Any]"
     origins: "dict[str, str]"
     files: "list[Path]"
+    home: str
 
     def __getitem__(self, key: str) -> Any:
         return self.values[key]
 
+    def expand(self, text: str) -> str:
+        """Expand a leading ~ using the home directory of this run's environment."""
+        if text == "~" or text.startswith("~/"):
+            return self.home + text[1:]
+        return str(Path(text).expanduser()) if text.startswith("~") else text
+
     def path(self, key: str) -> Path:
-        return Path(os.path.expanduser(self.values[key]))  # noqa: PTH111 (keeps ~user)
+        return Path(self.expand(self.values[key]))
 
     def remote_root(self) -> RemoteRoot:
         host = socket.gethostname()
@@ -47,14 +53,21 @@ def user_config_path(env: Mapping[str, str]) -> Path:
 
 
 def config_files(
-    env: Mapping[str, str], explicit: Optional[str] = None, system_dir: Path = SYSTEM_DIR
+    env: Mapping[str, str],
+    explicit: Optional[str] = None,
+    system_dir: Path = SYSTEM_DIR,
+    system_scope: bool = False,
 ) -> "list[Path]":
     """All files that are read, lowest precedence first. They need not exist.
 
     Order: the two config.toml files, then the conf.d fragments beside each.
     --config replaces the user file and its conf.d.
     """
-    main = [system_dir / "config.toml", Path(explicit) if explicit else user_config_path(env)]
+    main = [system_dir / "config.toml"]
+    if explicit:
+        main.append(Path(explicit))
+    elif not system_scope:
+        main.append(user_config_path(env))
     fragments: list[Path] = []
     for file in main:
         fragments += sorted((file.parent / "conf.d").glob("*.toml"))
@@ -159,6 +172,7 @@ def load(
     explicit: Optional[str] = None,
     profile: Optional[str] = None,
     system_dir: Path = SYSTEM_DIR,
+    system_scope: bool = False,
 ) -> Config:
     if explicit and not Path(explicit).is_file():
         raise ConfigError(f"configuration file not found: {explicit}")
@@ -167,7 +181,7 @@ def load(
     origins = {name: BUILT_IN for name in SCHEMA}
     profiles = {DEFAULT_PROFILE}
     files = []
-    for file in config_files(env, explicit, system_dir):
+    for file in config_files(env, explicit, system_dir, system_scope):
         try:
             exists = file.exists()
         except OSError as error:
@@ -196,4 +210,4 @@ def load(
 
     if values["repository.password_command"] and values["repository.password_file"]:
         raise ConfigError("set only one of repository.password_command and password_file")
-    return Config(selected, values, origins, files)
+    return Config(selected, values, origins, files, env.get("HOME") or str(Path.home()))

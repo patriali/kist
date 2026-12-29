@@ -17,6 +17,7 @@ class Option:
     short: str = ""
     metavar: str = ""  # empty for a flag
     help: str = ""
+    repeat: bool = False  # values are joined with NUL
 
 
 @dataclass(frozen=True)
@@ -25,7 +26,7 @@ class Command:
     summary: str
     options: "tuple[Option, ...]" = ()
     subcommands: "tuple[Command, ...]" = ()
-    implemented: bool = True
+    operands: str = ""  # name of the one optional operand
 
     def sub(self, name: str) -> "Optional[Command]":
         return next((c for c in self.subcommands if c.name == name), None)
@@ -62,6 +63,11 @@ def parse(
         index += 1
         return argv[index - 1]
 
+    def store(option: Option, value: str) -> None:
+        if option.repeat and option.long in result.options:
+            value = result.options[option.long] + "\0" + value
+        result.options[option.long] = value
+
     def operand(word: str) -> None:
         if result.command is None:
             result.command = next((c for c in commands if c.name == word), None)
@@ -92,7 +98,7 @@ def parse(
                 raise UsageError(f"option '--{name}' doesn't allow an argument")
             else:
                 value = ""
-            result.options[option.long] = value
+            store(option, value)
         else:
             position = 1
             while position < len(word):
@@ -103,7 +109,7 @@ def parse(
                     raise UsageError(f"invalid option -- '{letter}'")
                 if option.metavar:
                     rest = word[position:] or None
-                    result.options[option.long] = value_for(option, f"-{letter}", rest)
+                    store(option, value_for(option, f"-{letter}", rest))
                     break
                 result.options[option.long] = ""
     return result

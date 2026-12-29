@@ -10,7 +10,8 @@ APP_NAME: Final = "pdbackup"
 VERSION: Final = "0.1.0"
 ENV_PREFIX: Final = APP_NAME.upper().replace("-", "_") + "_"
 # Environment variables with the prefix that are not configuration keys.
-RESERVED_ENV: Final = frozenset({ENV_PREFIX + "LIVE_TEST"})
+HOOK_STATUS_ENV: Final = ENV_PREFIX + "HOOK_STATUS"
+RESERVED_ENV: Final = frozenset({ENV_PREFIX + "LIVE_TEST", HOOK_STATUS_ENV})
 LICENSE_NOTICE: Final = (
     f"Copyright (C) 2026 The {APP_NAME} authors\nNo license has been chosen for this software yet."
 )
@@ -21,4 +22,6 @@ LICENSE_NOTICE: Final = (
 MIN_RESTIC: Final = (0, 17, 1)
 # The only release whose behaviour has been checked: docs/proton-cli-notes.md.
 TESTED_PROTON_CLI: Final = "0.9.0"
+# Target pack size in MiB; see docs/pack-size.md.
+PACK_SIZE_MIB: Final = 64
 PROTON_DOWNLOAD_BASE: Final = "https://proton.me/download/drive/cli"

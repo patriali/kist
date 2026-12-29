@@ -185,7 +185,7 @@ def check_permissions(config: Config) -> "list[Check]":
         for file in config.files
         if file.stat().st_mode & 0o022
     ]
-    missing = [p for p in config["paths"] if not Path(os.path.expanduser(p)).exists()]  # noqa: PTH111
+    missing = [p for p in config["paths"] if not Path(config.expand(p)).exists()]
     if missing:
         checks.append(Check("sources", "warn", f"do not exist: {', '.join(missing)}"))
     return checks
