@@ -39,6 +39,7 @@ jobs:
           - rockylinux/rockylinux:9
           - rockylinux/rockylinux:10
           - opensuse/leap:16.0
+          - opensuse/leap:16.1
           - opensuse/tumbleweed:latest
           - alpine:3.22
           - alpine:3.23
