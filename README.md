@@ -28,6 +28,8 @@ repository itself are left out. Change `paths` and `exclude` in
 This includes secrets such as SSH and GPG keys. They are encrypted before upload;
 anyone with your repository password and the files can read them.
 
+**[Read the documentation](docs/README.md)**
+
 ## Requirements
 
 - Python 3.9 or newer
@@ -123,16 +125,9 @@ Hooks are commands run without a shell, for example
 
 ## System scope
 
-Runs as root, reads `/etc/pdbackup/`, and needs its own Proton login, normally
-through `pass` with a GPG key that unlocks without a prompt:
-
-```sh
-sudo PROTON_DRIVE_CREDENTIALS_STORE=pass proton-drive auth login
-sudo pdbackup --system init
-sudo pdbackup --system schedule install
-```
-
-Set `credentials_store = "pass"` in `/etc/pdbackup/config.toml`.
+To back up files only root can read, see
+[docs/system-scope.md](docs/system-scope.md). Read it first: it is a separate
+backup with its own settings.
 
 ## Development
 

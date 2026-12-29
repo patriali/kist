@@ -22,13 +22,15 @@ install: dist/pdbackup.pyz
 	install -Dm644 completions/pdbackup.fish $(datadir)/fish/vendor_completions.d/pdbackup.fish
 	install -Dm644 README.md $(datadir)/doc/pdbackup/README.md
 	install -Dm644 LICENSE $(datadir)/doc/pdbackup/LICENSE
-	install -Dm644 docs/RECOVERY.md $(datadir)/doc/pdbackup/RECOVERY.md
+	install -d $(datadir)/doc/pdbackup/docs
+	install -m644 docs/*.md $(datadir)/doc/pdbackup/docs
 
 uninstall:
 	rm -f $(bindir)/pdbackup $(datadir)/man/man1/pdbackup.1
 	rm -f $(datadir)/bash-completion/completions/pdbackup $(datadir)/zsh/site-functions/_pdbackup
 	rm -f $(datadir)/fish/vendor_completions.d/pdbackup.fish
-	rm -f $(datadir)/doc/pdbackup/README.md $(datadir)/doc/pdbackup/RECOVERY.md
+	rm -f $(datadir)/doc/pdbackup/README.md
+	rm -rf $(datadir)/doc/pdbackup/docs
 	rm -f $(datadir)/doc/pdbackup/LICENSE
 
 # Source archive of the committed files, for PKGBUILD and rpm.
