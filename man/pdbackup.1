@@ -44,8 +44,53 @@ Mirror the repository to Proton Drive.
 List the remote folder again before comparing.
 .RE
 .TP
-.B list
-Show snapshots.
+.BR list " [\fISNAPSHOT\fR [\fIPATH\fR]]"
+Without operands, show the snapshots. With one (an ID or
+.BR latest ),
+list every file in it, hidden ones included; with
+.IR PATH ,
+only what is below it. The local repository is read and nothing is downloaded.
+A directory's size is the total of the files below it. Control characters in
+names are shown as ?, except with
+.BR \-\-json .
+.RS
+.TP
+.BR \-l ", " \-\-long
+Show permissions, user ID, group ID, size in bytes and modification time.
+.TP
+.B \-\-human\-readable
+Show sizes as KiB, MiB and so on. (\fB\-h\fR is \fB\-\-help\fR.)
+.TP
+.BR \-S ", " \-\-sort\-size
+Largest first.
+.TP
+.BR \-t ", " \-\-sort\-time
+Newest first.
+.TP
+.BR \-X ", " \-\-sort\-extension
+Sort by extension.
+.TP
+.BR \-U ", " \-\-unsorted
+Keep the order of the snapshot.
+.TP
+.BI \-\-sort= WORD
+name (default), size, time, extension or none.
+.TP
+.BR \-r ", " \-\-reverse
+Reverse the order.
+.TP
+.B \-\-group\-directories\-first
+List directories before files.
+.TP
+.BR \-d ", " \-\-directory
+Show PATH itself rather than its contents.
+.TP
+.BI \-\-max\-depth= N
+Go at most N levels below PATH; 1 is like plain ls.
+.TP
+.BI \-\-type= TYPE
+Only files (f), directories (d) or symbolic links (l).
+.RE
 .TP
 .BR restore " [\fISNAPSHOT\fR]"
 Restore files from a snapshot (default: latest) into a new directory.

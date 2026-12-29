@@ -8,8 +8,9 @@ Encrypted Linux backups to Proton Drive.
    [`proton-drive`](https://proton.me/download/drive/cli/index.html) CLI.
 3. A systemd timer, or cron, runs it daily.
 
-**Status:** not yet tested against a real Proton account. All tests use a stand-in
-for `proton-drive`. No licence has been chosen yet.
+**Status:** early. The automated tests use a stand-in for `proton-drive`; a live
+round trip against a real Proton account has passed once. No licence has been
+chosen yet.
 
 ## Requirements
 
@@ -42,6 +43,16 @@ pdbackup status
 
 **Save the password somewhere off this computer.** `init` shows it once and asks
 you to confirm. See [docs/RECOVERY.md](docs/RECOVERY.md).
+
+## See what is backed up
+
+```sh
+pdbackup list                                # snapshots
+pdbackup list latest                         # every file in the newest one
+pdbackup list latest ~/Documents -l          # details, below one folder
+pdbackup list latest -S --type=f -l | head   # biggest files
+pdbackup list latest ~ --max-depth=1 -lS --human-readable   # biggest folders
+```
 
 ## Configuration
 

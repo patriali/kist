@@ -26,7 +26,7 @@ class Command:
     summary: str
     options: "tuple[Option, ...]" = ()
     subcommands: "tuple[Command, ...]" = ()
-    operands: str = ""  # name of the one optional operand
+    operands: str = ""  # names of the optional operands, separated by spaces
 
     def sub(self, name: str) -> "Optional[Command]":
         return next((c for c in self.subcommands if c.name == name), None)

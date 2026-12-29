@@ -225,3 +225,40 @@ def test_run_json(vault: Backup) -> None:
     vault.add_file("a")
     result = json.loads(vault.ok("run", "--json").out)
     assert result["sync"]["uploaded"] > 0 and result["backup"]["snapshot_id"]
+
+
+def test_list_files_like_ls(vault: Backup) -> None:
+    (vault.source / "sub").mkdir()
+    (vault.source / "sub" / "big.bin").write_bytes(b"x" * 5000)
+    (vault.source / "small.txt").write_bytes(b"x")
+    (vault.source / "new\nline").write_bytes(b"")
+    os.utime(vault.source / "small.txt", (0, 0))
+    vault.init()
+    vault.ok("backup")
+    data = str(vault.source)
+
+    def names(*args: str) -> "list[str]":
+        out = vault.ok("list", "latest", data, *args).out
+        return [line[len(data) + 1 :] for line in out.splitlines()]
+
+    assert names() == ["new?line", "small.txt", "sub", "sub/big.bin"]
+    assert names("--max-depth=1", "-S") == ["sub", "small.txt", "new?line"]
+    assert names("--max-depth=1", "--group-directories-first", "-r")[0] == "sub"
+    assert names("--type=f", "-t")[-1] == "small.txt"
+    assert names("--type=f", "-X") == ["new?line", "sub/big.bin", "small.txt"]
+    assert data in vault.ok("list", "latest").out.splitlines()
+    assert vault.ok("list", "latest", data, "-d").out == data + "\n"
+    long = vault.ok("list", "latest", data + "/sub", "-l").out
+    assert long.startswith("-") and " 5000 " in long
+    assert "4.9 KiB" in vault.ok("list", "latest", data, "-ld", "--human-readable").out
+    entries = json.loads(vault.ok("list", "latest", data, "--json").out)
+    assert {e["path"] for e in entries} >= {data + "/new\nline", data + "/sub"}
+
+    assert vault.run("list", "latest", data + "/missing").code == 1
+    for bad in (
+        ["-S"],
+        ["latest", "-S", "-t"],
+        ["latest", "--max-depth=0"],
+        ["latest", "--type=x"],
+    ):
+        assert vault.run("list", *bad).code == 2

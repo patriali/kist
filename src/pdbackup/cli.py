@@ -57,7 +57,25 @@ COMMANDS = (
         "mirror the repository to Proton Drive",
         options=(Option("reconcile", help="list the remote again before comparing"),),
     ),
-    Command("list", "show snapshots"),
+    Command(
+        "list",
+        "show snapshots, or the files in one",
+        operands="SNAPSHOT PATH",
+        options=(
+            Option("long", "l", help="show permissions, owner, size and time"),
+            Option("human-readable", help="show sizes as KiB, MiB, ..."),
+            Option("sort-size", "S", help="largest first"),
+            Option("sort-time", "t", help="newest first"),
+            Option("sort-extension", "X", help="sort by extension"),
+            Option("unsorted", "U", help="keep the snapshot's order"),
+            Option("sort", "", "WORD", "name, size, time, extension or none"),
+            Option("reverse", "r", help="reverse the order"),
+            Option("group-directories-first", help="list directories before files"),
+            Option("directory", "d", help="show PATH itself, not its contents"),
+            Option("max-depth", "", "N", "go at most N levels below PATH"),
+            Option("type", "", "TYPE", "only files (f), directories (d) or links (l)"),
+        ),
+    ),
     Command(
         "restore",
         "restore files",
@@ -140,8 +158,8 @@ def help_text(invocation: Invocation) -> str:
     if command is None:
         listing = COMMANDS
     usage = f"Usage: {APP_NAME} [OPTION]... {words or 'COMMAND'}"
-    if chosen and chosen.operands:
-        usage += f" [{chosen.operands}]"
+    if chosen:
+        usage += "".join(f" [{name}]" for name in chosen.operands.split())
     if listing and words:
         usage += " COMMAND"
     about = chosen.summary if chosen else "encrypted Linux backups to Proton Drive"
@@ -162,7 +180,7 @@ def _dispatch(invocation: Invocation, context: Context) -> Exit:
     if command.subcommands and subcommand is None:
         raise UsageError(f"'{command.name}' needs a command")
     chosen = subcommand or command
-    allowed = 1 if chosen.operands else 0
+    allowed = len(chosen.operands.split())
     if len(invocation.operands) > allowed:
         raise UsageError(f"extra operand '{invocation.operands[allowed]}'")
     context.operands = invocation.operands

@@ -33,6 +33,22 @@ _pdbackup() {
                 init) _arguments $global '--recovery-saved[recovery details are saved]' ;;
                 run) _arguments $global '--if-due[skip if a recent run succeeded]' ;;
                 sync) _arguments $global '--reconcile[list the remote again]' ;;
+                list)
+                    _arguments -s $global \
+                        '(-l --long)'{-l,--long}'[show permissions, owner, size and time]' \
+                        '--human-readable[show sizes as KiB, MiB]' \
+                        '(-S --sort-size)'{-S,--sort-size}'[largest first]' \
+                        '(-t --sort-time)'{-t,--sort-time}'[newest first]' \
+                        '(-X --sort-extension)'{-X,--sort-extension}'[sort by extension]' \
+                        '(-U --unsorted)'{-U,--unsorted}'[keep the snapshot order]' \
+                        '--sort=[sort order]:word:(name size time extension none)' \
+                        '(-r --reverse)'{-r,--reverse}'[reverse the order]' \
+                        '--group-directories-first[directories before files]' \
+                        '(-d --directory)'{-d,--directory}'[show PATH itself]' \
+                        '--max-depth=[levels below PATH]:number:' \
+                        '--type=[only this type]:type:(f d l)' \
+                        '1:snapshot:(latest)' '2:path:_files'
+                    ;;
                 verify) _arguments $global '--sample=[download N random files]:number:' ;;
                 restore)
                     _arguments $global \
