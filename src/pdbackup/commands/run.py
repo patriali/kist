@@ -1,4 +1,6 @@
 import time
+from dataclasses import asdict
+from typing import Any
 
 from ..backup import describe, run_backup
 from ..config import Config
@@ -22,29 +24,30 @@ def prune_due(config: Config, state: State) -> bool:
     return bool(time.time() - last >= parse_duration(config["retention.prune_every"]))
 
 
-def _cycle(context: Context, config: Config, state: State) -> Exit:
+def _cycle(context: Context, config: Config, state: State) -> "tuple[Exit, dict[str, Any]]":
     console = context.console
     code, summary = run_backup(context, config)
+    result: dict[str, Any] = {"backup": summary}
+    text = console.result if not (console.quiet or console.json) else lambda _: None
     if not context.dry_run:
         state.stamp("last_backup")
-    if not console.quiet:
-        console.result(describe(summary, context.dry_run))
+    text(describe(summary, context.dry_run))
     try:
         report = run_sync(context, config)
+        result["sync"] = asdict(report)
         if not context.dry_run:
             state.stamp("last_sync")
-        if not console.quiet:
-            console.result(describe_sync(report, context.dry_run))
+        text(describe_sync(report, context.dry_run))
         pruned = prune_due(config, state) and apply_retention(context, config)
         if pruned and not context.dry_run:
             state.stamp("last_prune")
-            run_sync(context, config)
+            result["prune_sync"] = asdict(run_sync(context, config))
             state.stamp("last_sync")
     except AppError as error:
         if error.exit_code == Exit.FAILURE:
             raise UploadIncomplete(f"the local backup is good, but: {error}") from None
         raise
-    return code
+    return code, result
 
 
 def run(context: Context) -> Exit:
@@ -64,7 +67,7 @@ def run(context: Context) -> Exit:
     with single_instance(context.state_dir):
         try:
             hooks("pre_backup", "starting", fatal=True)
-            code = _cycle(context, config, state)
+            code, result = _cycle(context, config, state)
         except Locked:
             raise
         except BaseException as error:
@@ -72,11 +75,13 @@ def run(context: Context) -> Exit:
                 state.update(last_error=str(error) or type(error).__name__)
             hooks("on_failure", "failure")
             raise
-        if code == Exit.OK:
-            if not context.dry_run:
-                state.stamp("last_success")
-                state.update(last_error=None)
-            hooks("post_success", "success")
-        else:
-            hooks("on_failure", "partial")
+        # Unreadable source files make the run partial, but the backup exists and is
+        # uploaded. Without system scope this is normal for parts of /etc.
+        status = "success" if code == Exit.OK else "partial"
+        if not context.dry_run:
+            state.stamp("last_success")
+            state.update(last_error=None, last_partial=code != Exit.OK)
+        hooks("post_success", status)
+    if console.json:
+        console.data(result)
     return code

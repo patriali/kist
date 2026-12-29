@@ -1,0 +1,56 @@
+#compdef pdbackup
+
+_pdbackup() {
+    local context state line
+    typeset -A opt_args
+    local -a global
+    global=(
+        '(-c --config)'{-c+,--config=}'[read FILE instead of the user configuration]:file:_files'
+        '(-p --profile)'{-p+,--profile=}'[use the named profile]:profile:'
+        '(-n --dry-run)'{-n,--dry-run}'[show what would be done]'
+        '(-q --quiet)'{-q,--quiet}'[print only problems]'
+        '(-v --verbose)'{-v,--verbose}'[print more detail]'
+        '(-y --yes)'{-y,--yes}'[answer yes to confirmations]'
+        '--system[system scope]'
+        '--json[print results as JSON]'
+        '(- *)'{-h,--help}'[show help]'
+        '(- *)'{-V,--version}'[show version]'
+    )
+    _arguments -s $global '1:command:->command' '*::argument:->argument'
+    case $state in
+        command)
+            local -a commands
+            commands=(
+                'init:set up' 'run:back up, upload and apply retention' 'backup:take a snapshot'
+                'sync:mirror to Proton Drive' 'list:show snapshots' 'restore:restore files'
+                'verify:check the backup' 'prune:apply retention' 'status:show status'
+                'schedule:manage the daily job' 'config:configuration' 'doctor:diagnose problems'
+            )
+            _describe command commands
+            ;;
+        argument)
+            case $words[1] in
+                init) _arguments $global '--recovery-saved[recovery details are saved]' ;;
+                run) _arguments $global '--if-due[skip if a recent run succeeded]' ;;
+                sync) _arguments $global '--reconcile[list the remote again]' ;;
+                verify) _arguments $global '--sample=[download N random files]:number:' ;;
+                restore)
+                    _arguments $global \
+                        '(-t --target)'{-t+,--target=}'[restore into DIR]:directory:_files -/' \
+                        '*'{-i+,--include=}'[restore only matching paths]:pattern:' \
+                        '--overwrite[replace existing files]' \
+                        '--from-remote[download the repository first]' \
+                        '--remote=[Proton Drive folder]:path:' \
+                        '--repository=[local repository]:directory:_files -/' \
+                        '--password-file=[password file]:file:_files' \
+                        '1:snapshot:'
+                    ;;
+                schedule) _arguments $global '1:action:(install remove show)' ;;
+                config) _arguments $global '1:action:(init check show path)' '--origin[show origins]' ;;
+                *) _arguments $global ;;
+            esac
+            ;;
+    esac
+}
+
+_pdbackup "$@"

@@ -1,6 +1,7 @@
 """The local restic snapshot."""
 
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +12,7 @@ from .constants import APP_NAME, PACK_SIZE_MIB
 from .context import Context
 from .errors import AppError, Exit
 from .restic import Restic
-from .units import format_size
+from .units import format_size, parse_size
 
 
 def _escape(path: str) -> str:
@@ -41,6 +42,12 @@ def run_backup(context: Context, config: Config) -> "tuple[Exit, dict[str, Any]]
     console: Console = context.console
     restic = Restic(config, context.env, console)
     repository = restic.repository.resolve()
+    needed = parse_size(config["repository.min_free_space"])
+    if repository.is_dir() and shutil.disk_usage(repository).free < needed:
+        raise AppError(
+            f"less than {config['repository.min_free_space']} is free for {repository}; "
+            "see repository.min_free_space"
+        )
     sources, missing = [], []
     for text in config["paths"]:
         path = Path(config.expand(text)).absolute()

@@ -6,3 +6,7 @@ build/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+packaging/*.tar.gz
+packaging/*.pkg.tar.*
+packaging/pkg/
+packaging/src/

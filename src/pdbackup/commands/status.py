@@ -38,6 +38,7 @@ def status(context: Context) -> Exit:
         "last_sync": state.get("last_sync"),
         "last_prune": state.get("last_prune"),
         "last_error": state.get("last_error"),
+        "last_partial": bool(state.get("last_partial")),
         "snapshots": sum(f.category == "snapshots" for f in files),
         "local_bytes": sum(f.size for f in files),
         "remote_bytes": remote,
@@ -53,6 +54,8 @@ def status(context: Context) -> Exit:
         console.result(f"{name.replace('_', ' ')}: {_age(data[name])}")
     if data["last_error"]:
         console.result(f"last error: {data['last_error']}")
+    if data["last_partial"]:
+        console.result("some source files could not be read in the last run")
     console.result(f"snapshots: {data['snapshots']}")
     console.result(f"local repository: {format_size(data['local_bytes'])}")
     console.result(f"on Proton Drive: {format_size(remote)}")

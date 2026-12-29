@@ -70,26 +70,44 @@ def _matches(entry: Entry, size: int, sha1: str) -> bool:
 def reconcile(proton: Proton, repository: Path, manifest: Manifest) -> None:
     """Rebuild the manifest from what is really there."""
     local = {f.path: f for f in scan(repository)}
+    remote = walk(proton)
+    refuse_other_repository(repository, remote)
+    known = manifest.all()
     records = []
-    for path, entry in walk(proton).items():
+    for path, entry in remote.items():
         confirmed = False
         if path in local and entry.size == local[path].size:
-            confirmed = _matches(entry, local[path].size, digest(repository / path, "sha1"))
+            before = known.get(path)
+            # Content-named files never change, so a hash checked before still holds.
+            if path != "config" and before and before.confirmed and before.sha1 == entry.sha1:
+                confirmed = True
+            else:
+                confirmed = _matches(entry, local[path].size, digest(repository / path, "sha1"))
         records.append((path, Record(entry.size or 0, entry.sha1, confirmed)))
     manifest.replace(records)
 
 
-def check_same_repository(repository: Path, manifest: Manifest) -> None:
+_OTHER_REPOSITORY = (
+    "the remote folder holds a different repository; choose another remote.path, "
+    "or restore it with: restore --from-remote"
+)
+
+
+def refuse_other_repository(repository: Path, remote: "dict[str, Entry]") -> None:
     """Never let another repository overwrite, and then mirror away, a backup."""
+    entry = remote.get("config")
+    if entry and entry.sha1 and entry.sha1 != digest(repository / "config", "sha1"):
+        raise UploadIncomplete(_OTHER_REPOSITORY)
+
+
+def check_same_repository(repository: Path, manifest: Manifest) -> None:
+    """The same check against what was recorded, without listing anything."""
     known = manifest.all().get("config")
     config = repository / "config"
     if not config.is_file():
         raise AppError(f"no repository at {repository}")
     if known and known.sha1 and known.sha1 != digest(config, "sha1"):
-        raise UploadIncomplete(
-            "the remote folder holds a different repository; choose another remote.path, "
-            "or restore it with: restore --from-remote"
-        )
+        raise UploadIncomplete(_OTHER_REPOSITORY)
 
 
 def plan(repository: Path, manifest: Manifest) -> "tuple[list[RepoFile], list[str]]":
@@ -275,10 +293,15 @@ def synchronize(
     repository = config.path("repository.path")
     if not (repository / "config").is_file():
         raise AppError(f"no repository at {repository}")
-    if force_reconcile or not manifest.all():
+    reconciled = force_reconcile or not manifest.all()
+    if reconciled:
         reconcile(proton, repository, manifest)
     check_same_repository(repository, manifest)
     pending, removed = plan(repository, manifest)
+    if removed and not reconciled and not dry_run:
+        # Before anything is removed, make sure the replacements are really there.
+        reconcile(proton, repository, manifest)
+        pending, removed = plan(repository, manifest)
     report = Report(
         pending=len(pending),
         pending_bytes=sum(f.size for f in pending),

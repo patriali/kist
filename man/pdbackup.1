@@ -1,0 +1,195 @@
+.TH PDBACKUP 1 "2026-12-29" "pdbackup 0.1.0" "User Commands"
+.SH NAME
+pdbackup \- encrypted Linux backups to Proton Drive
+.SH SYNOPSIS
+.B pdbackup
+[\fIOPTION\fR]... \fICOMMAND\fR [\fIOPERAND\fR]...
+.SH DESCRIPTION
+.BR restic (1)
+writes encrypted, deduplicated snapshots to a repository on local disk, and
+.B pdbackup
+mirrors that repository to Proton Drive with Proton's
+.B proton\-drive
+program. It can schedule this daily with a systemd timer or cron.
+.PP
+Options may be mixed with commands and operands.
+.B \-\-
+ends the options.
+.SH COMMANDS
+.TP
+.B init
+Set up the configuration, repository, password and remote folder. Safe to run again.
+.RS
+.TP
+.B \-\-recovery\-saved
+Confirm that the recovery details have been saved elsewhere.
+.RE
+.TP
+.B run
+Back up, upload, and apply retention if it is due. This is what the timer calls.
+.RS
+.TP
+.B \-\-if\-due
+Do nothing if a recent run succeeded.
+.RE
+.TP
+.B backup
+Take a local snapshot.
+.TP
+.B sync
+Mirror the repository to Proton Drive.
+.RS
+.TP
+.B \-\-reconcile
+List the remote folder again before comparing.
+.RE
+.TP
+.B list
+Show snapshots.
+.TP
+.BR restore " [\fISNAPSHOT\fR]"
+Restore files from a snapshot (default: latest) into a new directory.
+.RS
+.TP
+.BR \-t ", " \-\-target =\fIDIR\fR
+Restore into DIR.
+.TP
+.BR \-i ", " \-\-include =\fIPATTERN\fR
+Restore only matching paths. May be repeated.
+.TP
+.B \-\-overwrite
+Allow existing files to be replaced.
+.TP
+.B \-\-from\-remote
+Download the repository from Proton Drive first.
+.TP
+.B \-\-remote =\fIPATH\fR
+Proton Drive folder holding the backup.
+.TP
+.B \-\-repository =\fIDIR\fR
+Local repository to use.
+.TP
+.B \-\-password\-file =\fIFILE\fR
+Read the repository password from FILE.
+.RE
+.TP
+.B verify
+Check the repository and compare the remote copy with it. A listing shows what
+was uploaded, not that the stored bytes are still good; use
+.BR \-\-sample .
+.RS
+.TP
+.B \-\-sample =\fIN\fR
+Download N random files, check their hashes, and repair damaged ones.
+.RE
+.TP
+.B prune
+Apply the retention policy locally, then remotely.
+.TP
+.B status
+Show the last success, sizes and files waiting to upload.
+.TP
+.B schedule install\fR | \fBremove\fR | \fBshow
+Manage the daily job.
+.TP
+.B config init\fR | \fBcheck\fR | \fBshow\fR | \fBpath
+Create and inspect the configuration.
+.RS
+.TP
+.B \-\-origin
+With
+.BR show ,
+say where each value comes from.
+.RE
+.TP
+.B doctor
+Diagnose dependencies, versions, login, keyring, disk space, permissions and scheduler.
+.SH OPTIONS
+.TP
+.BR \-c ", " \-\-config =\fIFILE\fR
+Read FILE instead of the user configuration.
+.TP
+.BR \-p ", " \-\-profile =\fINAME\fR
+Use the named profile.
+.TP
+.BR \-n ", " \-\-dry\-run
+Show what would be done, change nothing.
+.TP
+.BR \-q ", " \-\-quiet
+Print only problems.
+.TP
+.BR \-v ", " \-\-verbose
+Print more detail.
+.TP
+.BR \-y ", " \-\-yes
+Answer yes to confirmations.
+.TP
+.B \-\-system
+System scope: run as root with configuration from /etc.
+.TP
+.B \-\-json
+Print results as JSON.
+.TP
+.BR \-h ", " \-\-help
+Show help and exit.
+.TP
+.BR \-V ", " \-\-version
+Show version and exit.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+General failure.
+.TP
+.B 2
+Usage error.
+.TP
+.B 3
+Backup finished, but some source files could not be read.
+.TP
+.B 4
+Invalid configuration.
+.TP
+.B 5
+Not logged in, or the credential store is locked.
+.TP
+.B 6
+The local backup is good, but the upload is incomplete.
+.TP
+.B 7
+Another instance is running.
+.TP
+.B 130
+Interrupted.
+.SH FILES
+.TP
+.I /etc/pdbackup/config.toml
+System configuration.
+.TP
+.I $XDG_CONFIG_HOME/pdbackup/config.toml
+User configuration. Files in
+.I conf.d/
+beside either one are read afterwards, in name order.
+.TP
+.I $XDG_STATE_HOME/pdbackup/
+Upload manifest, state and lock.
+.SH ENVIRONMENT
+.TP
+.B PDBACKUP_*
+Override a configuration key of the selected profile, for example
+.BR PDBACKUP_REMOTE_MAX_SIZE .
+.B PDBACKUP_PROFILE
+selects the profile.
+.TP
+.B NO_COLOR
+Disable colour.
+.SH NOTES
+The repository password is the only way to decrypt the backup. Keep a copy
+away from this computer.
+.PP
+.B pdbackup
+never empties the Proton Drive trash. Files it removes stay there until you do.
+.SH SEE ALSO
+.BR restic (1)

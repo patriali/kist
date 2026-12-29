@@ -3,6 +3,7 @@
 import fcntl
 import json
 import os
+import shutil
 
 import pytest
 from conftest import ROOT, Backup
@@ -250,3 +251,39 @@ def test_dry_run_writes_nothing(synced: Backup) -> None:
     synced.clear("journal")
     run = synced.ok("sync", "--dry-run")
     assert "would upload" in run.out and synced.lines("journal") == []
+
+
+def test_removal_rechecks_the_remote_first(synced: Backup) -> None:
+    for name in ("b", "c"):
+        _backup(synced, name)
+    synced.ok("sync")
+    synced.restic("forget", "--keep-last=1", "--group-by=", "--prune")
+    # A file that is still needed vanishes behind the manifest's back.
+    victim = next(n for n in synced.local_files() if n in synced.remote_files() and "data/" in n)
+    synced.remote_dir(victim).unlink()
+    synced.clear("journal")
+    synced.ok("sync", "--yes")
+    assert victim in _journal(synced, "upload")
+    assert synced.remote_files() == synced.local_files()
+
+
+def test_verify_never_replaces_another_repository(synced: Backup) -> None:
+    before = synced.remote_files()
+    original = synced.remote_dir("config").read_bytes()
+    synced.repository.rename(synced.repository.with_name("old"))
+    shutil.rmtree(synced.home / ".local/state")
+    synced.init()
+    _backup(synced, "b")
+    for command in (["verify"], ["verify", "--sample=5"], ["sync"]):
+        run = synced.run(*command)
+        assert run.code == 6 and "different repository" in run.err, run.err
+    assert synced.remote_files() == before
+    assert synced.remote_dir("config").read_bytes() == original
+
+
+def test_backup_needs_free_space(vault: Backup) -> None:
+    vault.init()
+    vault.add_file("a")
+    vault.env["PDBACKUP_REPOSITORY_MIN_FREE_SPACE"] = "100000TiB"
+    run = vault.run("backup")
+    assert run.code == 1 and "min_free_space" in run.err

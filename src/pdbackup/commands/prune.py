@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from ..context import Context
 from ..errors import Exit
 from ..lock import single_instance
@@ -20,6 +22,8 @@ def prune(context: Context) -> Exit:
         report = run_sync(context, config)
         if not context.dry_run:
             state.stamp("last_sync")
-    if not console.quiet:
+    if console.json:
+        console.data(asdict(report))
+    elif not console.quiet:
         console.result(describe(report, context.dry_run))
     return Exit.OK

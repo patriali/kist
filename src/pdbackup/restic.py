@@ -118,8 +118,10 @@ class Restic:
                 except ValueError:
                     message = None
                 if not isinstance(message, dict):
+                    # Kept for the error message if restic fails.
                     errors.append(line.rstrip())
-                    self.console.note(line.rstrip())
+                    if self.console.verbose:
+                        self.console.note(line.rstrip())
                 elif on_message:
                     on_message(message)
             returncode = process.wait()

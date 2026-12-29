@@ -67,6 +67,8 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+# 3 means some source files could not be read; the backup was still made.
+SuccessExitStatus=3
 Environment={_quote_unit("PATH=" + _job_path(context.env)).replace("$$", "$")}
 ExecStart={command}
 Nice=10

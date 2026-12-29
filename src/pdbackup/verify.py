@@ -9,7 +9,7 @@ from .console import Console
 from .manifest import Manifest, Record
 from .proton import Entry, Proton
 from .repo import digest, scan
-from .sync import upload_batch, walk
+from .sync import refuse_other_repository, upload_batch, walk
 
 
 @dataclass
@@ -61,6 +61,7 @@ def verify_remote(
     repair: bool,
 ) -> Findings:
     remote = walk(proton)
+    refuse_other_repository(repository, remote)
     local = {f.path: f for f in scan(repository)}
     found = Findings(checked=len(local), extra=len(set(remote) - set(local)))
     records = []

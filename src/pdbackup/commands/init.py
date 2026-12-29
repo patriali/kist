@@ -2,6 +2,7 @@
 
 import os
 import secrets
+import socket
 from pathlib import Path
 
 from ..config import Config, user_config_path
@@ -83,7 +84,9 @@ def init(context: Context) -> Exit:
         return Exit.OK
     if not target.exists():
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        write_private(target, TEMPLATE)
+        # Fix the folder name now: some networks change the hostname.
+        pinned = TEMPLATE.replace("Backups/{hostname}", f"Backups/{socket.gethostname()}")
+        write_private(target, pinned)
         console.note(f"wrote {target}")
     config = context.load_config()
 

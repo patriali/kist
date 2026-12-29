@@ -1,6 +1,7 @@
 """init, run, prune, status, hooks, schedule and system state."""
 
 import json
+import os
 import stat
 from pathlib import Path
 
@@ -64,6 +65,7 @@ def test_run_status_and_hooks(vault: Backup) -> None:
     assert "not logged in" in status["last_error"] and status["pending_files"] > 0
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read everything")
 def test_failed_upload_exits_6_and_unreadable_source_exits_3(vault: Backup) -> None:
     vault.init()
     secret = vault.add_file("locked")
@@ -71,6 +73,8 @@ def test_failed_upload_exits_6_and_unreadable_source_exits_3(vault: Backup) -> N
     run = vault.run("run")
     assert run.code == 3, run.err
     assert vault.remote_files() == vault.local_files()
+    status = json.loads(vault.ok("status", "--json").out)
+    assert status["last_success"] and status["last_partial"]
     secret.chmod(0o600)
     vault.add_file("more")
     vault.fault("upload", "throttle", times=99)
@@ -178,6 +182,7 @@ def test_cron_keeps_other_jobs(box: Sandbox, monkeypatch: pytest.MonkeyPatch) ->
     assert SYSTEMD_MARKER.name == "system"
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="needs a normal user")
 def test_system_scope_needs_root(box: Sandbox) -> None:
     run = box.run("doctor", "--system")
     assert run.code == 1 and "root" in run.err
@@ -213,3 +218,10 @@ def test_system_state_is_in_the_backup(vault: Backup) -> None:
     vault.ok("backup")
     listing = vault.restic("ls", "latest")
     assert "system-state/default/pacman-native.txt" in listing
+
+
+def test_run_json(vault: Backup) -> None:
+    vault.init()
+    vault.add_file("a")
+    result = json.loads(vault.ok("run", "--json").out)
+    assert result["sync"]["uploaded"] > 0 and result["backup"]["snapshot_id"]

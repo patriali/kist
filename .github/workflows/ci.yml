@@ -1,0 +1,83 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install restic (the distribution's is too old)
+        run: |
+          curl -sSfL -o restic.bz2 https://github.com/restic/restic/releases/download/v0.19.1/restic_0.19.1_linux_amd64.bz2
+          echo "f415415624dcc452f2a02b8c33641791a8c6d6d3b65bbb3543fcf9a25151585c  restic.bz2" | sha256sum -c -
+          bunzip2 restic.bz2 && chmod +x restic && mv restic "$RUNNER_TEMP/restic"
+      - run: python -m venv .venv && .venv/bin/pip install -e ".[dev]"
+      - run: PDBACKUP_TEST_RESTIC="$RUNNER_TEMP/restic" make check
+
+  distros:
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - archlinux:latest
+          - debian:12
+          - debian:13
+          - ubuntu:22.04
+          - ubuntu:24.04
+          - ubuntu:26.04
+          - ubuntu:26.10
+          - fedora:44
+          - fedora:45
+          - rockylinux/rockylinux:8
+          - rockylinux/rockylinux:9
+          - rockylinux/rockylinux:10
+          - opensuse/leap:16.0
+          - opensuse/tumbleweed:latest
+          - alpine:3.22
+          - alpine:3.23
+          - alpine:3.24
+          - alpine:3.25
+          - ghcr.io/void-linux/void-glibc-full:latest
+          - ghcr.io/void-linux/void-musl-full:latest
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        exclude:
+          # Arch Linux's official image is x86-64 only.
+          - image: archlinux:latest
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD:/source:ro" "${{ matrix.image }}" sh /source/packaging/ci-test.sh /source
+
+  packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:13
+            run: >-
+              apt-get update && apt-get install -y make git python3 dpkg-dev &&
+              make deb && apt-get install -y ./dist/*.deb && pdbackup --version
+          - image: fedora:45
+            run: >-
+              dnf install -y make git python3 rpm-build &&
+              git config --global --add safe.directory /work &&
+              make rpm && dnf install -y dist/rpm/RPMS/noarch/*.rpm && pdbackup --version
+          - image: archlinux:latest
+            run: >-
+              pacman -Syu --noconfirm --needed base-devel git python restic &&
+              git config --global --add safe.directory /work && make dist &&
+              useradd -m build && cp dist/*.tar.gz packaging/PKGBUILD /home/build/ &&
+              su build -c 'cd /home/build && makepkg' &&
+              pacman -U --noconfirm /home/build/*.pkg.tar.zst && pdbackup --version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD:/work" -w /work "${{ matrix.image }}" sh -c '${{ matrix.run }}'
