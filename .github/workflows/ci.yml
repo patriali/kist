@@ -9,8 +9,8 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Install restic (the distribution's is too old)
@@ -54,7 +54,7 @@ jobs:
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker run --rm -v "$PWD:/source:ro" "${{ matrix.image }}" sh /source/packaging/ci-test.sh /source
 
   packages:
@@ -80,5 +80,7 @@ jobs:
               pacman -U --noconfirm /home/build/*.pkg.tar.zst && pdbackup --version
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - run: docker run --rm -v "$PWD:/work" -w /work "${{ matrix.image }}" sh -c '${{ matrix.run }}'
+      - uses: actions/checkout@v7
+      - run: docker run --rm -e RUN -v "$PWD:/work" -w /work "${{ matrix.image }}" sh -ec "$RUN"
+        env:
+          RUN: ${{ matrix.run }}
