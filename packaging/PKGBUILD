@@ -1,11 +1,11 @@
 # Build locally: make dist && cp dist/pdbackup-*.tar.gz packaging/ && cd packaging && makepkg
-# Publishing to the AUR needs a public release URL in source=() and a chosen licence.
+# Publishing to the AUR needs a public release URL in source=().
 pkgname=pdbackup
 pkgver=0.1.0
 pkgrel=1
 pkgdesc='Encrypted Linux backups to Proton Drive'
 arch=('any')
-license=('LicenseRef-unspecified')
+license=('MIT')
 depends=('python' 'restic>=0.17.1')
 makedepends=('make')
 optdepends=('proton-drive: upload to Proton Drive (required for sync)'
@@ -22,4 +22,5 @@ build() {
 package() {
     cd "$pkgname-$pkgver"
     make install DESTDIR="$pkgdir" PREFIX=/usr
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

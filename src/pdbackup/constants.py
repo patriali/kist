@@ -12,9 +12,7 @@ ENV_PREFIX: Final = APP_NAME.upper().replace("-", "_") + "_"
 # Environment variables with the prefix that are not configuration keys.
 HOOK_STATUS_ENV: Final = ENV_PREFIX + "HOOK_STATUS"
 RESERVED_ENV: Final = frozenset({ENV_PREFIX + "LIVE_TEST", HOOK_STATUS_ENV})
-LICENSE_NOTICE: Final = (
-    f"Copyright (C) 2026 The {APP_NAME} authors\nNo license has been chosen for this software yet."
-)
+LICENSE_NOTICE: Final = "Copyright (C) 2026 Danilo Patrial\nMIT License. There is no warranty."
 
 # 0.17.1 is the first release with all of exit codes 10 (no repository),
 # 11 (lock failed) and 12 (wrong password). Without them these cases can only be

@@ -5,7 +5,7 @@ DESTDIR ?=
 VERSION := $(shell sed -n 's/^VERSION: Final = "\(.*\)"/\1/p' src/pdbackup/constants.py)
 bindir = $(DESTDIR)$(PREFIX)/bin
 datadir = $(DESTDIR)$(PREFIX)/share
-SOURCES := $(shell find src/pdbackup -name "*.py") packaging/zipapp_main.py
+SOURCES := $(shell find src/pdbackup -name "*.py") packaging/zipapp_main.py LICENSE
 
 .PHONY: all check install uninstall dist deb rpm clean
 
@@ -21,6 +21,7 @@ install: dist/pdbackup.pyz
 	install -Dm644 completions/_pdbackup $(datadir)/zsh/site-functions/_pdbackup
 	install -Dm644 completions/pdbackup.fish $(datadir)/fish/vendor_completions.d/pdbackup.fish
 	install -Dm644 README.md $(datadir)/doc/pdbackup/README.md
+	install -Dm644 LICENSE $(datadir)/doc/pdbackup/LICENSE
 	install -Dm644 docs/RECOVERY.md $(datadir)/doc/pdbackup/RECOVERY.md
 
 uninstall:
@@ -28,6 +29,7 @@ uninstall:
 	rm -f $(datadir)/bash-completion/completions/pdbackup $(datadir)/zsh/site-functions/_pdbackup
 	rm -f $(datadir)/fish/vendor_completions.d/pdbackup.fish
 	rm -f $(datadir)/doc/pdbackup/README.md $(datadir)/doc/pdbackup/RECOVERY.md
+	rm -f $(datadir)/doc/pdbackup/LICENSE
 
 # Source archive of the committed files, for PKGBUILD and rpm.
 dist:

@@ -16,4 +16,5 @@ with tempfile.TemporaryDirectory() as staging:
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
     )
     shutil.copy(root / "packaging" / "zipapp_main.py", Path(staging) / "__main__.py")
+    shutil.copy(root / "LICENSE", Path(staging) / "LICENSE")
     zipapp.create_archive(staging, output, interpreter="/usr/bin/env python3")

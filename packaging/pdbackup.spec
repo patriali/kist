@@ -2,8 +2,7 @@ Name:           pdbackup
 Version:        0.1.0
 Release:        1
 Summary:        Encrypted Linux backups to Proton Drive
-# No licence has been chosen yet; do not distribute this package.
-License:        LicenseRef-unspecified
+License:        MIT
 Source0:        %{name}-%{version}.tar.gz
 BuildArch:      noarch
 BuildRequires:  make

@@ -7,6 +7,9 @@ name = "pdbackup"
 dynamic = ["version"]
 description = "Encrypted Linux backups to Proton Drive, using restic and proton-drive"
 requires-python = ">=3.9"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Danilo Patrial" }]
 dependencies = []
 
 [project.optional-dependencies]
