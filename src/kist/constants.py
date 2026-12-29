@@ -6,7 +6,7 @@ packaging needs it there.
 
 from typing import Final
 
-APP_NAME: Final = "pdbackup"
+APP_NAME: Final = "kist"
 VERSION: Final = "0.1.0"
 ENV_PREFIX: Final = APP_NAME.upper().replace("-", "_") + "_"
 # Environment variables with the prefix that are not configuration keys.

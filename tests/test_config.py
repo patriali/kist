@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 from conftest import Sandbox
 
-from pdbackup.config import SCHEMA, Config, load
-from pdbackup.config.schema import TEMPLATE
-from pdbackup.config.toml import loads
-from pdbackup.errors import ConfigError
-from pdbackup.remote_path import RemoteRoot
+from kist.config import SCHEMA, Config, load
+from kist.config.schema import TEMPLATE
+from kist.config.toml import loads
+from kist.errors import ConfigError
+from kist.remote_path import RemoteRoot
 
 
 def _load(box: Sandbox, explicit: "str | None" = None, profile: "str | None" = None) -> Config:
@@ -34,14 +34,14 @@ def test_precedence(box: Sandbox) -> None:
         config = _load(box)
         assert config["remote.retries"] == value
         assert config.origins["remote.retries"] == str(file)
-    box.env["PDBACKUP_REMOTE_RETRIES"] = "99"
+    box.env["KIST_REMOTE_RETRIES"] = "99"
     assert _load(box)["remote.retries"] == 99
 
 
 def test_xdg_config_home_and_explicit_file(box: Sandbox, tmp_path: Path) -> None:
     box.write(box.user_config, _retries(1))
     box.env["XDG_CONFIG_HOME"] = str(tmp_path / "xdg")
-    box.write(tmp_path / "xdg" / "pdbackup" / "config.toml", _retries(2))
+    box.write(tmp_path / "xdg" / "kist" / "config.toml", _retries(2))
     assert _load(box)["remote.retries"] == 2
     other = box.write(tmp_path / "other.toml", _retries(5))
     assert _load(box, explicit=str(other))["remote.retries"] == 5
@@ -52,7 +52,7 @@ def test_xdg_config_home_and_explicit_file(box: Sandbox, tmp_path: Path) -> None
 def test_profiles(box: Sandbox) -> None:
     box.write(box.user_config, _retries(1) + _retries(7, "work"))
     assert _load(box, profile="work")["remote.retries"] == 7
-    box.env["PDBACKUP_PROFILE"] = "work"
+    box.env["KIST_PROFILE"] = "work"
     assert _load(box)["remote.retries"] == 7
     with pytest.raises(ConfigError, match="did you mean 'work'"):
         _load(box, profile="wrok")
@@ -103,11 +103,11 @@ def test_two_password_sources(box: Sandbox) -> None:
 
 def test_environment(box: Sandbox) -> None:
     box.env.update(
-        PDBACKUP_PATHS="/a:/b",
-        PDBACKUP_EXCLUDE="[]",
-        PDBACKUP_EXCLUDE_CACHES="false",
-        PDBACKUP_HOOKS_PRE_BACKUP='["true a:b"]',
-        PDBACKUP_LIVE_TEST="1",
+        KIST_PATHS="/a:/b",
+        KIST_EXCLUDE="[]",
+        KIST_EXCLUDE_CACHES="false",
+        KIST_HOOKS_PRE_BACKUP='["true a:b"]',
+        KIST_LIVE_TEST="1",
     )
     config = _load(box)
     assert config["paths"] == ["/a", "/b"]
@@ -119,10 +119,10 @@ def test_environment(box: Sandbox) -> None:
 @pytest.mark.parametrize(
     ("name", "value"),
     [
-        ("PDBACKUP_REMOTE_RETRIE", "1"),
-        ("PDBACKUP_REMOTE_RETRIES", "many"),
-        ("PDBACKUP_HOOKS_PRE_BACKUP", "a:b"),
-        ("PDBACKUP_EXCLUDE_CACHES", "maybe"),
+        ("KIST_REMOTE_RETRIE", "1"),
+        ("KIST_REMOTE_RETRIES", "many"),
+        ("KIST_HOOKS_PRE_BACKUP", "a:b"),
+        ("KIST_EXCLUDE_CACHES", "maybe"),
     ],
 )
 def test_bad_environment(box: Sandbox, name: str, value: str) -> None:

@@ -11,8 +11,8 @@ output = Path(sys.argv[1])
 output.parent.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as staging:
     shutil.copytree(
-        root / "src" / "pdbackup",
-        Path(staging) / "pdbackup",
+        root / "src" / "kist",
+        Path(staging) / "kist",
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
     )
     shutil.copy(root / "packaging" / "zipapp_main.py", Path(staging) / "__main__.py")

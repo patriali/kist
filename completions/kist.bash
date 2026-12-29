@@ -1,5 +1,5 @@
-# bash completion for pdbackup
-_pdbackup() {
+# bash completion for kist
+_kist() {
     local cur prev words cword split
     _init_completion -s 2>/dev/null || {
         cur=${COMP_WORDS[COMP_CWORD]} prev=${COMP_WORDS[COMP_CWORD - 1]}
@@ -42,4 +42,4 @@ _pdbackup() {
         COMPREPLY=($(compgen -W "install remove show" -- "$cur"))
     fi
 }
-complete -F _pdbackup pdbackup
+complete -F _kist kist

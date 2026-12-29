@@ -22,12 +22,12 @@ run() {
     shift
     env -i HOME="$home" PATH="$work/bin:/usr/bin:/bin" FAKE_PD="$work/proton" \
         FAKE_PD_ROOT=/my-files/Backups/e2e \
-        PDBACKUP_PATHS="$work/data" \
-        PDBACKUP_REMOTE_PATH=/my-files/Backups/e2e \
-        PDBACKUP_REPOSITORY_PASSWORD_FILE="$work/password" \
-        PDBACKUP_REPOSITORY_MIN_FREE_SPACE=1B \
-        PDBACKUP_SYSTEM_STATE_PACKAGES=false \
-        PDBACKUP_SYSTEM_STATE_ENABLED_SERVICES=false \
+        KIST_PATHS="$work/data" \
+        KIST_REMOTE_PATH=/my-files/Backups/e2e \
+        KIST_REPOSITORY_PASSWORD_FILE="$work/password" \
+        KIST_REPOSITORY_MIN_FREE_SPACE=1B \
+        KIST_SYSTEM_STATE_PACKAGES=false \
+        KIST_SYSTEM_STATE_ENABLED_SERVICES=false \
         "$python" "$pyz" "$@"
 }
 

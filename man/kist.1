@@ -1,13 +1,13 @@
-.TH PDBACKUP 1 "2026-12-29" "pdbackup 0.1.0" "User Commands"
+.TH KIST 1 "2026-12-29" "kist 0.1.0" "User Commands"
 .SH NAME
-pdbackup \- encrypted Linux backups to Proton Drive
+kist \- encrypted Linux backups to Proton Drive
 .SH SYNOPSIS
-.B pdbackup
+.B kist
 [\fIOPTION\fR]... \fICOMMAND\fR [\fIOPERAND\fR]...
 .SH DESCRIPTION
 .BR restic (1)
 writes encrypted, deduplicated snapshots to a repository on local disk, and
-.B pdbackup
+.B kist
 mirrors that repository to Proton Drive with Proton's
 .B proton\-drive
 program. It can schedule this daily with a systemd timer or cron.
@@ -210,22 +210,22 @@ Another instance is running.
 Interrupted.
 .SH FILES
 .TP
-.I /etc/pdbackup/config.toml
+.I /etc/kist/config.toml
 System configuration.
 .TP
-.I $XDG_CONFIG_HOME/pdbackup/config.toml
+.I $XDG_CONFIG_HOME/kist/config.toml
 User configuration. Files in
 .I conf.d/
 beside either one are read afterwards, in name order.
 .TP
-.I $XDG_STATE_HOME/pdbackup/
+.I $XDG_STATE_HOME/kist/
 Upload manifest, state and lock.
 .SH ENVIRONMENT
 .TP
-.B PDBACKUP_*
+.B KIST_*
 Override a configuration key of the selected profile, for example
-.BR PDBACKUP_REMOTE_MAX_SIZE .
-.B PDBACKUP_PROFILE
+.BR KIST_REMOTE_MAX_SIZE .
+.B KIST_PROFILE
 selects the profile.
 .TP
 .B NO_COLOR
@@ -234,7 +234,7 @@ Disable colour.
 The repository password is the only way to decrypt the backup. Keep a copy
 away from this computer.
 .PP
-.B pdbackup
+.B kist
 never empties the Proton Drive trash. Files it removes stay there until you do.
 .SH SEE ALSO
 .BR restic (1)

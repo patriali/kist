@@ -1,12 +1,12 @@
 # Configuration
 
-The file is `~/.config/pdbackup/config.toml`, in [TOML](https://toml.io). Every
+The file is `~/.config/kist/config.toml`, in [TOML](https://toml.io). Every
 key is optional.
 
 ```sh
-pdbackup config show --origin   # effective values and where each comes from
-pdbackup config check           # validate
-pdbackup config path            # which files are read
+kist config show --origin   # effective values and where each comes from
+kist config check           # validate
+kist config path            # which files are read
 ```
 
 An unknown key is an error, with a suggestion if it looks like a typo. Never put
@@ -37,8 +37,8 @@ Keys go in tables named after the profile, `[profile.default]` and
 
 | Key | Default | Meaning |
 |---|---|---|
-| `repository.path` | `~/.local/share/pdbackup/repo` | The local repository |
-| `repository.password_command` | `""` | A command that prints the password, such as `pass show pdbackup` |
+| `repository.path` | `~/.local/share/kist/repo` | The local repository |
+| `repository.password_command` | `""` | A command that prints the password, such as `pass show kist` |
 | `repository.password_file` | `""` | A file holding the password, mode 0600. Set this or the command, not both |
 | `repository.min_free_space` | `20GiB` | Do not back up with less free space than this |
 
@@ -46,7 +46,7 @@ Keys go in tables named after the profile, `[profile.default]` and
 
 | Key | Default | Meaning |
 |---|---|---|
-| `remote.path` | `/my-files/Backups/{hostname}` | Folder on Proton Drive. `pdbackup` touches nothing outside it |
+| `remote.path` | `/my-files/Backups/{hostname}` | Folder on Proton Drive. `kist` touches nothing outside it |
 | `remote.max_size` | `400GiB` | Stop before the folder, trash included, passes this |
 | `remote.credentials_store` | `keychain` | Where `proton-drive` keeps the session: `keychain` or `pass` |
 | `remote.stall_timeout` | `5m` | See the next key |
@@ -97,26 +97,26 @@ paths = ["~/Pictures"]
 exclude = []
 
 [profile.photos.repository]
-path = "~/.local/share/pdbackup/repo-photos"
+path = "~/.local/share/kist/repo-photos"
 
 [profile.photos.remote]
 path = "/my-files/Backups/myhost-photos"
 ```
 
-Then `pdbackup -p photos init`.
+Then `kist -p photos init`.
 
 ## Where settings come from
 
 Later ones win:
 
 1. Built-in defaults
-2. `/etc/pdbackup/config.toml`
-3. `~/.config/pdbackup/config.toml` (or the file given with `--config`)
+2. `/etc/kist/config.toml`
+3. `~/.config/kist/config.toml` (or the file given with `--config`)
 4. `conf.d/*.toml` beside 2, then beside 3, in name order
-5. Environment variables: `PDBACKUP_` plus the key, such as
-   `PDBACKUP_REMOTE_MAX_SIZE`. Lists are separated by `:`; hooks need a TOML
-   array. `PDBACKUP_PROFILE` picks the profile
+5. Environment variables: `KIST_` plus the key, such as
+   `KIST_REMOTE_MAX_SIZE`. Lists are separated by `:`; hooks need a TOML
+   array. `KIST_PROFILE` picks the profile
 6. Command-line options
 
 `init` puts the generated password's location in
-`~/.config/pdbackup/conf.d/50-password-default.toml`.
+`~/.config/kist/conf.d/50-password-default.toml`.

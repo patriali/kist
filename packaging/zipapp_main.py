@@ -2,9 +2,9 @@
 import sys
 
 if sys.version_info < (3, 9):  # noqa: UP036
-    sys.stderr.write("pdbackup: Python 3.9 or newer is required\n")
+    sys.stderr.write("kist: Python 3.9 or newer is required\n")
     sys.exit(1)
 
-from pdbackup.cli import main
+from kist.cli import main
 
 sys.exit(main())

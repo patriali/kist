@@ -3,9 +3,9 @@
 Start with:
 
 ```sh
-pdbackup doctor
-pdbackup status
-journalctl --user -u pdbackup.service    # scheduled runs, systemd
+kist doctor
+kist status
+journalctl --user -u kist.service    # scheduled runs, systemd
 ```
 
 `echo $?` right after a command prints its exit code.
@@ -26,18 +26,18 @@ your home folder, or use [system scope](system-scope.md).
 ## Exit code 4
 
 The configuration is invalid; the message names the file and key. Run
-`pdbackup config check`.
+`kist config check`.
 
 ## Exit code 5
 
 Not signed in, or the keyring is locked. Run `proton-drive auth login` and try
-`pdbackup sync`. If only scheduled runs fail, the job ran while the keyring was
+`kist sync`. If only scheduled runs fail, the job ran while the keyring was
 locked: stay logged in, or switch to
 [`credentials_store = "pass"`](configuration.md#remote).
 
 ## Exit code 6
 
-The local backup is good; the upload is not complete. Run `pdbackup sync` again.
+The local backup is good; the upload is not complete. Run `kist sync` again.
 The message says why:
 
 - **Stalled** on a slow connection: lower `remote.min_upload_rate`.
@@ -45,13 +45,13 @@ The message says why:
   yourself.
 - **"would be moved to the trash":** more than 20% of the remote files would be
   removed. This is normal after a large cleanup. If you expected it, run
-  `pdbackup sync --yes`.
+  `kist sync --yes`.
 - **"holds a different repository":** another computer or profile uses that
   folder. Choose another `remote.path`.
 
 ## Exit code 7
 
-Another `pdbackup` is running. Wait for it.
+Another `kist` is running. Wait for it.
 
 ## "the restic repository is locked"
 
@@ -77,5 +77,5 @@ That is the encrypted repository. Do not rename, move or delete anything in it.
 
 ## Space on Proton Drive is not freed
 
-Removed files go to the trash. `pdbackup` never empties it. Emptying it in Proton
+Removed files go to the trash. `kist` never empties it. Emptying it in Proton
 Drive deletes **everything** in the trash, not only backup files.

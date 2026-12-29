@@ -16,7 +16,7 @@ Virtual machines, games and container images are **not** left out by default.
 
 ## Changing it
 
-Edit `~/.config/pdbackup/config.toml`:
+Edit `~/.config/kist/config.toml`:
 
 ```toml
 [profile.default]
@@ -43,10 +43,10 @@ systems, such as an external disk inside your home folder. List such a path in
 ## Seeing the effect
 
 ```sh
-pdbackup -n backup                                          # how much would be added
-pdbackup list latest ~ --max-depth=1 -lS --human-readable   # biggest folders
-pdbackup list latest --type=f -lS --human-readable | head   # biggest files
-pdbackup list latest | grep -i name                         # is this file in it?
+kist -n backup                                          # how much would be added
+kist list latest ~ --max-depth=1 -lS --human-readable   # biggest folders
+kist list latest --type=f -lS --human-readable | head   # biggest files
+kist list latest | grep -i name                         # is this file in it?
 ```
 
 The `list` commands show the last snapshot, so they reflect a change to

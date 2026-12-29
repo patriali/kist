@@ -51,6 +51,6 @@ chmod 755 restic
 "$python" -m venv venv
 venv/bin/pip install -q pytest pytest-xdist
 cd src
-PDBACKUP_TEST_RESTIC="$work/restic" "$work/venv/bin/python" -m pytest -q -n auto -p no:cacheprovider
-"$python" packaging/build_zipapp.py "$work/pdbackup.pyz"
-sh packaging/e2e.sh "$work/pdbackup.pyz" "$work/restic" "$python"
+KIST_TEST_RESTIC="$work/restic" "$work/venv/bin/python" -m pytest -q -n auto -p no:cacheprovider
+"$python" packaging/build_zipapp.py "$work/kist.pyz"
+sh packaging/e2e.sh "$work/kist.pyz" "$work/restic" "$python"

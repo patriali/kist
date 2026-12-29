@@ -1,7 +1,7 @@
 # Commands
 
-`pdbackup [OPTION]... COMMAND [OPERAND]...`. `man pdbackup` is the full
-reference, and `pdbackup COMMAND --help` lists a command's options.
+`kist [OPTION]... COMMAND [OPERAND]...`. `man kist` is the full
+reference, and `kist COMMAND --help` lists a command's options.
 
 | Command | What it does |
 |---|---|
@@ -23,9 +23,9 @@ reference, and `pdbackup COMMAND --help` lists a command's options.
 ## list
 
 ```sh
-pdbackup list                      # snapshots
-pdbackup list latest               # every file in the newest one
-pdbackup list latest ~/Documents   # below one folder
+kist list                      # snapshots
+kist list latest               # every file in the newest one
+kist list latest ~/Documents   # below one folder
 ```
 
 | Option | Effect |

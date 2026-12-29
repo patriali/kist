@@ -1,6 +1,6 @@
-#compdef pdbackup
+#compdef kist
 
-_pdbackup() {
+_kist() {
     local context state line
     typeset -A opt_args
     local -a global
@@ -69,4 +69,4 @@ _pdbackup() {
     esac
 }
 
-_pdbackup "$@"
+_kist "$@"

@@ -1,6 +1,6 @@
 # System scope
 
-With `--system`, `pdbackup` runs as root, so it can read every file. It is a
+With `--system`, `kist` runs as root, so it can read every file. It is a
 **separate backup**: its own configuration, password, repository, state and
 Proton sign-in.
 
@@ -24,7 +24,7 @@ prompt:
 sudo PROTON_DRIVE_CREDENTIALS_STORE=pass proton-drive auth login
 ```
 
-**Write `/etc/pdbackup/config.toml` yourself before running `init`:**
+**Write `/etc/kist/config.toml` yourself before running `init`:**
 
 ```toml
 version = 1
@@ -33,7 +33,7 @@ version = 1
 paths = ["/etc", "/root", "/home"]
 
 [profile.default.repository]
-path = "/var/lib/pdbackup/repo"
+path = "/var/lib/kist/repo"
 
 [profile.default.remote]
 path = "/my-files/Backups/myhost-system"
@@ -46,12 +46,12 @@ Two settings matter:
   same for both, and the upload is then refused.
 - **`paths`** must name `/home` if you want it. `~` means `/root` here.
 
-Do not use `pdbackup --system config init`: it writes the user configuration.
+Do not use `kist --system config init`: it writes the user configuration.
 
 ```sh
-sudo pdbackup --system init
-sudo pdbackup --system run
-sudo pdbackup --system schedule install
+sudo kist --system init
+sudo kist --system run
+sudo kist --system schedule install
 ```
 
-The state is in `/var/lib/pdbackup/`.
+The state is in `/var/lib/kist/`.

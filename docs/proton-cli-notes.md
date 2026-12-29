@@ -28,7 +28,7 @@ This reads outside the configured folder, and names such as `config` are not
 unique, so it could permanently delete an unrelated file. UID addressing for
 trash exists only in an unreleased commit (`d6a55d5b`).
 
-**Proposal:** `pdbackup` only ever calls `trash`. It never calls `delete` or
+**Proposal:** `kist` only ever calls `trash`. It never calls `delete` or
 `empty-trash`. Space is reclaimed when the user empties the trash.
 
 Related: `max_size = "450GiB"` is about 483 GB, which leaves about 17 GB of the
@@ -109,7 +109,7 @@ be abbreviated; always spell them out. There is no `auth status`.
 - Upload `-d`: `merge`, `rename`, `replace`, `skip`
 - Download `-f`: `rename`, `remove`, `skip`; `-d` adds `merge`
 - Upload `-t/--skip-thumbnails`
-- `replace` trashes the remote item. `pdbackup` should never pass it.
+- `replace` trashes the remote item. `kist` should never pass it.
 - With `--json` and no strategy, a conflict is a failure. **[source]**
 - Download has no timestamp preservation in 0.9.0. restic does not need it.
 - Running with no arguments starts an interactive shell. Always pass a command.
@@ -125,7 +125,7 @@ be abbreviated; always spell them out. There is no `auth status`.
 | `pass` missing | 1 | stderr `Failed to load session from pass (...)` **[ran]** |
 | Any transfer item failed | 1 | details on stdout, count on stderr **[source]** |
 
-- Everything that fails exits 1, so `pdbackup` must classify by stderr text.
+- Everything that fails exits 1, so `kist` must classify by stderr text.
   `2` is an internal signal and not a useful code.
 - **`trash` and `delete` exit 0 even if individual items fail.** Parse each
   result's `ok` field. **[source]**
@@ -202,7 +202,7 @@ plain hex, and the download target can be `.`. Remote paths are not globbed; onl
 | Log | `~/.local/state/proton-drive-cli/proton-drive.log` |
 
 `PROTON_DRIVE_CACHE_DIR` puts all three in one folder. The log level defaults to
-`DEBUG` and the log was created world-readable (0644), so `pdbackup` should set
+`DEBUG` and the log was created world-readable (0644), so `kist` should set
 `PROTON_DRIVE_LOG_LEVEL=INFO` and a `077` umask.
 
 `version` also contacts proton.me to check for updates. **[source]**

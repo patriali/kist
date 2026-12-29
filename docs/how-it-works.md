@@ -8,11 +8,11 @@ your files --restic--> local repository --proton-drive--> Proton Drive
 
 1. `restic` encrypts and deduplicates your files into a repository on local disk.
    A snapshot stores only what changed, and each one can be restored in full.
-2. `pdbackup` compares the repository with what it knows is on Proton Drive and
+2. `kist` compares the repository with what it knows is on Proton Drive and
    uploads the difference with `proton-drive`.
 3. Retention removes old snapshots locally; the next sync mirrors that.
 
-`pdbackup` does no encryption or deduplication of its own and does not talk to
+`kist` does no encryption or deduplication of its own and does not talk to
 Proton's API.
 
 ## Safety rules
@@ -32,7 +32,7 @@ Proton's API.
 ## What is checked, and what is not
 
 A listing shows the size and hash recorded when a file was uploaded. It does not
-prove the stored bytes are still good. `pdbackup verify --sample=20` downloads 20
+prove the stored bytes are still good. `kist verify --sample=20` downloads 20
 files, checks them and re-uploads damaged ones from the local copy.
 
 ## What protects what
@@ -50,8 +50,8 @@ files, checks them and re-uploads damaged ones from the local copy.
 
 | Path | What |
 |---|---|
-| `~/.config/pdbackup/` | Configuration and generated password |
-| `~/.local/share/pdbackup/repo` | Local repository |
-| `~/.local/state/pdbackup/` | Upload record, last-run times, lock, package lists |
+| `~/.config/kist/` | Configuration and generated password |
+| `~/.local/share/kist/repo` | Local repository |
+| `~/.local/state/kist/` | Upload record, last-run times, lock, package lists |
 
 Losing the upload record is harmless; the next sync lists Proton Drive again.

@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 from conftest import Sandbox
 
-from pdbackup.args import parse
-from pdbackup.cli import COMMANDS, GLOBAL_OPTIONS
-from pdbackup.errors import UsageError
+from kist.args import parse
+from kist.cli import COMMANDS, GLOBAL_OPTIONS
+from kist.errors import UsageError
 
 SRC = Path(__file__).parent.parent / "src"
 
@@ -48,37 +48,37 @@ def test_usage_errors(box: Sandbox, argv: "list[str]") -> None:
     run = box.run(*argv)
     assert run.code == 2
     assert run.out == ""
-    assert run.err.startswith("pdbackup: ")
-    assert run.err.endswith("Try 'pdbackup --help' for more information.\n")
+    assert run.err.startswith("kist: ")
+    assert run.err.endswith("Try 'kist --help' for more information.\n")
 
 
 @pytest.mark.parametrize("argv", [["--help"], ["config", "--help"], ["config", "show", "-h"]])
 def test_help(box: Sandbox, argv: "list[str]") -> None:
     run = box.run(*argv)
     assert (run.code, run.err) == (0, "")
-    assert run.out.startswith("Usage: pdbackup")
+    assert run.out.startswith("Usage: kist")
 
 
 def test_version_layout(box: Sandbox) -> None:
     run = box.run("--version")
     assert run.code == 0
-    assert re.match(r"pdbackup \d+\.\d+\.\d+\nCopyright \(C\) ", run.out)
+    assert re.match(r"kist \d+\.\d+\.\d+\nCopyright \(C\) ", run.out)
 
 
 def test_runs_as_a_module() -> None:
     env = {**os.environ, "PYTHONPATH": str(SRC)}
     done = subprocess.run(
-        [sys.executable, "-m", "pdbackup", "--version"], env=env, capture_output=True, text=True
+        [sys.executable, "-m", "kist", "--version"], env=env, capture_output=True, text=True
     )
-    assert done.returncode == 0 and done.stdout.startswith("pdbackup ")
+    assert done.returncode == 0 and done.stdout.startswith("kist ")
 
 
 def test_name_is_written_in_one_place() -> None:
     offenders = [
         f"{file.relative_to(SRC)}:{number}"
-        for file in (SRC / "pdbackup").rglob("*.py")
+        for file in (SRC / "kist").rglob("*.py")
         if file.name != "constants.py" and "_vendor" not in file.parts
         for number, line in enumerate(file.read_text().splitlines(), 1)
-        if "pdbackup" in line.lower()
+        if "kist" in line.lower()
     ]
     assert offenders == []

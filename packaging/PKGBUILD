@@ -1,6 +1,6 @@
-# Build locally: make dist && cp dist/pdbackup-*.tar.gz packaging/ && cd packaging && makepkg
+# Build locally: make dist && cp dist/kist-*.tar.gz packaging/ && cd packaging && makepkg
 # Publishing to the AUR needs a public release URL in source=().
-pkgname=pdbackup
+pkgname=kist
 pkgver=0.1.0
 pkgrel=1
 pkgdesc='Encrypted Linux backups to Proton Drive'

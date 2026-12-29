@@ -3,7 +3,7 @@ import json
 import pytest
 from conftest import Sandbox
 
-from pdbackup import doctor, system
+from kist import doctor, system
 
 VERSION = 'echo "Proton Drive CLI cli-drive@0.9.0+75612299"'
 
@@ -81,7 +81,7 @@ def test_password_file_mode(box: Sandbox) -> None:
     _tools(box)
     secret = box.write(box.home / "pw", "s3cret")
     secret.chmod(0o644)
-    box.env["PDBACKUP_REPOSITORY_PASSWORD_FILE"] = str(secret)
+    box.env["KIST_REPOSITORY_PASSWORD_FILE"] = str(secret)
     code, checks = _checks(box)
     assert code == 4 and "chmod 600" in checks["password"]["message"]
     secret.chmod(0o600)

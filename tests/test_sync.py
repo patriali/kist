@@ -68,7 +68,7 @@ def test_only_changes_are_uploaded_and_manifest_can_be_rebuilt(synced: Backup) -
     synced.clear("calls")
     synced.ok("sync")
     assert not [c for c in synced.lines("calls") if c.startswith(("upload", "list"))]
-    (synced.home / ".local/state/pdbackup/manifest-default.sqlite").unlink()
+    (synced.home / ".local/state/kist/manifest-default.sqlite").unlink()
     synced.clear("journal")
     synced.ok("sync")
     assert _journal(synced, "upload") == []
@@ -197,7 +197,7 @@ def test_quota_counts_trash(synced: Backup) -> None:
 
 
 def test_one_instance(synced: Backup) -> None:
-    lock = synced.home / ".local/state/pdbackup/lock"
+    lock = synced.home / ".local/state/kist/lock"
     handle = os.open(lock, os.O_RDWR)
     try:
         fcntl.flock(handle, fcntl.LOCK_EX)
@@ -215,7 +215,7 @@ def test_repository_is_excluded_from_its_own_backup(vault: Backup) -> None:
     link = vault.home / "alias[1]"
     (vault.home / "real").mkdir()
     link.symlink_to(vault.home / "real")
-    vault.env["PDBACKUP_REPOSITORY_PATH"] = str(link / "repo")
+    vault.env["KIST_REPOSITORY_PATH"] = str(link / "repo")
     vault.repository = vault.home / "real" / "repo"
     vault.init()
     vault.ok("backup")
@@ -284,6 +284,6 @@ def test_verify_never_replaces_another_repository(synced: Backup) -> None:
 def test_backup_needs_free_space(vault: Backup) -> None:
     vault.init()
     vault.add_file("a")
-    vault.env["PDBACKUP_REPOSITORY_MIN_FREE_SPACE"] = "100000TiB"
+    vault.env["KIST_REPOSITORY_MIN_FREE_SPACE"] = "100000TiB"
     run = vault.run("backup")
     assert run.code == 1 and "min_free_space" in run.err

@@ -19,7 +19,7 @@ jobs:
           echo "f415415624dcc452f2a02b8c33641791a8c6d6d3b65bbb3543fcf9a25151585c  restic.bz2" | sha256sum -c -
           bunzip2 restic.bz2 && chmod +x restic && mv restic "$RUNNER_TEMP/restic"
       - run: python -m venv .venv && .venv/bin/pip install -e ".[dev]"
-      - run: PDBACKUP_TEST_RESTIC="$RUNNER_TEMP/restic" make check
+      - run: KIST_TEST_RESTIC="$RUNNER_TEMP/restic" make check
 
   distros:
     strategy:
@@ -65,19 +65,19 @@ jobs:
           - image: debian:13
             run: >-
               apt-get update && apt-get install -y make git python3 dpkg-dev &&
-              make deb && apt-get install -y ./dist/*.deb && pdbackup --version
+              make deb && apt-get install -y ./dist/*.deb && kist --version
           - image: fedora:45
             run: >-
               dnf install -y make git python3 rpm-build &&
               git config --global --add safe.directory /work &&
-              make rpm && dnf install -y dist/rpm/RPMS/noarch/*.rpm && pdbackup --version
+              make rpm && dnf install -y dist/rpm/RPMS/noarch/*.rpm && kist --version
           - image: archlinux:latest
             run: >-
               pacman -Syu --noconfirm --needed base-devel git python restic &&
               git config --global --add safe.directory /work && make dist &&
               useradd -m build && cp dist/*.tar.gz packaging/PKGBUILD /home/build/ &&
               su build -c 'cd /home/build && makepkg' &&
-              pacman -U --noconfirm /home/build/*.pkg.tar.zst && pdbackup --version
+              pacman -U --noconfirm /home/build/*.pkg.tar.zst && kist --version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7

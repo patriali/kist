@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from conftest import Backup, Sandbox
 
-from pdbackup import schedule, sysstate
-from pdbackup.doctor import SYSTEMD_MARKER
+from kist import schedule, sysstate
+from kist.doctor import SYSTEMD_MARKER
 
 
 def test_init_from_nothing(vault: Backup) -> None:
@@ -41,7 +41,7 @@ def test_run_status_and_hooks(vault: Backup) -> None:
     vault.init()
     vault.add_file("a")
     log = vault.home / "hooks"
-    vault.stub("hook", f'echo "$1 $PDBACKUP_HOOK_STATUS" >> "{log}"')
+    vault.stub("hook", f'echo "$1 $KIST_HOOK_STATUS" >> "{log}"')
     hooks = "".join(
         f"{name} = ['hook {name}']\n" for name in ("pre_backup", "post_success", "on_failure")
     )
@@ -123,7 +123,7 @@ def test_keeping_nothing_means_keeping_everything(vault: Backup) -> None:
     vault.add_file("a")
     vault.ok("backup")
     for period in ("DAILY", "WEEKLY", "MONTHLY"):
-        vault.env[f"PDBACKUP_RETENTION_KEEP_{period}"] = "0"
+        vault.env[f"KIST_RETENTION_KEEP_{period}"] = "0"
     assert "everything is kept" in vault.ok("prune").err
 
 
@@ -156,11 +156,11 @@ def test_systemd_timer(box: Sandbox, monkeypatch: pytest.MonkeyPatch) -> None:
     assert not (box.home / "jobs").exists()
     assert box.run("schedule", "install").code == 0
     units = box.home / ".config/systemd/user"
-    service = (units / "pdbackup.service").read_text()
+    service = (units / "kist.service").read_text()
     assert '"run" "--quiet" "--profile=default"' in service and str(box.bin) in service
     assert (box.home / "jobs").read_text().splitlines() == [
         "--user daemon-reload",
-        "--user enable --now pdbackup.timer",
+        "--user enable --now kist.timer",
     ]
     assert "RandomizedDelaySec=3600" in box.run("schedule", "show").out
     assert box.run("schedule", "remove").code == 0
@@ -213,7 +213,7 @@ def test_system_state(box: Sandbox) -> None:
 
 def test_system_state_is_in_the_backup(vault: Backup) -> None:
     vault.stub("pacman", "echo vim")
-    vault.env["PDBACKUP_SYSTEM_STATE_PACKAGES"] = "true"
+    vault.env["KIST_SYSTEM_STATE_PACKAGES"] = "true"
     vault.init()
     vault.ok("backup")
     listing = vault.restic("ls", "latest")

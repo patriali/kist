@@ -135,7 +135,7 @@ def test_recovery_after_the_sync_is_killed(vault: Backup, survive: int) -> None:
     (vault.fake / "die_after").write_text(str(survive))
     env = {**vault.env, "PYTHONPATH": str(SRC)}
     done = subprocess.run(
-        [sys.executable, "-m", "pdbackup", "sync"], env=env, capture_output=True, text=True
+        [sys.executable, "-m", "kist", "sync"], env=env, capture_output=True, text=True
     )
     assert done.returncode == -signal.SIGKILL, done.stderr
 

@@ -6,25 +6,25 @@ You need two things:
 2. **Your Proton account**, and the backup folder's path, for example
    `/my-files/Backups/myhost`.
 
-## On a new machine, with pdbackup
+## On a new machine, with kist
 
-Install `restic` (0.17.1 or newer), Proton's `proton-drive`, and `pdbackup`
-(the single file `pdbackup.pyz` is enough; it needs Python 3.9). Then:
+Install `restic` (0.17.1 or newer), Proton's `proton-drive`, and `kist`
+(the single file `kist.pyz` is enough; it needs Python 3.9). Then:
 
 ```sh
 proton-drive auth login
 
 # Put the password in a file only you can read, or leave --password-file out to be asked.
-install -m 600 /dev/null ~/pdbackup-password
-"${EDITOR:-vi}" ~/pdbackup-password
+install -m 600 /dev/null ~/kist-password
+"${EDITOR:-vi}" ~/kist-password
 
-pdbackup restore --from-remote \
+kist restore --from-remote \
     --remote=/my-files/Backups/myhost \
-    --password-file="$HOME/pdbackup-password" \
+    --password-file="$HOME/kist-password" \
     --target="$HOME/restored"
 ```
 
-This downloads the whole repository to `~/.local/share/pdbackup/repo`, checks
+This downloads the whole repository to `~/.local/share/kist/repo`, checks
 every file against its SHA-256 name, runs `restic check`, and only then restores.
 It needs free space for the repository **and** the restored files. If it is
 interrupted, run it again: files already downloaded intact are kept.
@@ -32,7 +32,7 @@ interrupted, run it again: files already downloaded intact are kept.
 Your files appear under the target with their full old path, such as
 `~/restored/home/you/Documents`.
 
-## By hand, without pdbackup
+## By hand, without kist
 
 The folder on Proton Drive is an ordinary restic repository.
 
@@ -68,7 +68,7 @@ into the target folder and use `.` as above.
 ## Reinstalling packages
 
 Each snapshot holds the lists of what was installed, under
-`~/.local/state/pdbackup/system-state/<profile>/` in the restored tree:
+`~/.local/state/kist/system-state/<profile>/` in the restored tree:
 
 ```sh
 sudo pacman -S --needed - < pacman-native.txt     # Arch; AUR names are in pacman-aur.txt
@@ -84,9 +84,9 @@ enabling everything blindly.
 
 ## Check that recovery works, before you need it
 
-`pdbackup verify --sample=20` downloads 20 random files and checks them. Once in a
+`kist verify --sample=20` downloads 20 random files and checks them. Once in a
 while, also restore on another machine or into an empty folder:
 
 ```sh
-pdbackup restore --from-remote --repository=/tmp/drill-repo --target=/tmp/drill
+kist restore --from-remote --repository=/tmp/drill-repo --target=/tmp/drill
 ```

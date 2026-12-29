@@ -1,4 +1,4 @@
-Name:           pdbackup
+Name:           kist
 Version:        0.1.0
 Release:        1
 Summary:        Encrypted Linux backups to Proton Drive
@@ -24,9 +24,9 @@ make all
 make install DESTDIR=%{buildroot} PREFIX=%{_prefix}
 
 %files
-%{_bindir}/pdbackup
-%{_mandir}/man1/pdbackup.1*
-%{_datadir}/bash-completion/completions/pdbackup
-%{_datadir}/zsh/site-functions/_pdbackup
-%{_datadir}/fish/vendor_completions.d/pdbackup.fish
-%{_datadir}/doc/pdbackup
+%{_bindir}/kist
+%{_mandir}/man1/kist.1*
+%{_datadir}/bash-completion/completions/kist
+%{_datadir}/zsh/site-functions/_kist
+%{_datadir}/fish/vendor_completions.d/kist.fish
+%{_datadir}/doc/kist

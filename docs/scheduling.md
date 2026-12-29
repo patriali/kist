@@ -3,21 +3,21 @@
 **Nothing runs by itself until you install the schedule.**
 
 ```sh
-pdbackup schedule install    # create and enable the daily job
-pdbackup schedule show       # print it
-pdbackup schedule remove
-pdbackup -n schedule install # see what would be installed
+kist schedule install    # create and enable the daily job
+kist schedule show       # print it
+kist schedule remove
+kist -n schedule install # see what would be installed
 ```
 
-The job runs `pdbackup run`: back up, upload, and apply retention when due.
+The job runs `kist run`: back up, upload, and apply retention when due.
 
 ## With systemd
 
-A user timer named `pdbackup.timer` (or `pdbackup-PROFILE.timer`).
+A user timer named `kist.timer` (or `kist-PROFILE.timer`).
 
 ```sh
-systemctl --user list-timers pdbackup.timer
-journalctl --user -u pdbackup.service
+systemctl --user list-timers kist.timer
+journalctl --user -u kist.service
 ```
 
 With the default `calendar = "daily"` it starts shortly after midnight, plus a
@@ -48,11 +48,11 @@ calendar = "*-*-* 13:00"     # any systemd OnCalendar expression
 randomized_delay = "15m"
 ```
 
-Run `pdbackup schedule install` again after changing it.
+Run `kist schedule install` again after changing it.
 
 ## Hooks
 
-Commands that run around `pdbackup run`:
+Commands that run around `kist run`:
 
 ```toml
 [profile.default.hooks]
@@ -62,5 +62,5 @@ on_failure   = ["notify-send 'Backup failed'"]
 ```
 
 They run without a shell, so pipes and `&&` do not work; put those in a script.
-If a `pre_backup` command fails, the run stops. `PDBACKUP_HOOK_STATUS` is
+If a `pre_backup` command fails, the run stops. `KIST_HOOK_STATUS` is
 `starting`, `success`, `partial` or `failure`. Each command has one hour.

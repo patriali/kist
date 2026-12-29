@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from pdbackup import proton
-from pdbackup.cli import main
-from pdbackup.repo import scan
+from kist import proton
+from kist.cli import main
+from kist.repo import scan
 
 
 @dataclass
@@ -32,7 +32,7 @@ class Sandbox:
         for directory in (self.home, self.system_dir, self.bin):
             directory.mkdir()
         self.env = {"HOME": str(self.home), "PATH": str(self.bin)}
-        self.user_config = self.home / ".config" / "pdbackup" / "config.toml"
+        self.user_config = self.home / ".config" / "kist" / "config.toml"
 
     def write(self, path: Path, text: str) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -57,9 +57,9 @@ ROOT = "/my-files/Backups/box"
 
 
 def find_restic() -> str:
-    found = os.environ.get("PDBACKUP_TEST_RESTIC") or shutil.which("restic")
+    found = os.environ.get("KIST_TEST_RESTIC") or shutil.which("restic")
     if not found:
-        pytest.fail("the integration tests need restic; set PDBACKUP_TEST_RESTIC to its path")
+        pytest.fail("the integration tests need restic; set KIST_TEST_RESTIC to its path")
     return found
 
 
@@ -72,7 +72,7 @@ class Backup(Sandbox):
         self.fake.mkdir()
         self.source = self.home / "data"
         self.source.mkdir()
-        self.repository = self.home / ".local/share/pdbackup/repo"
+        self.repository = self.home / ".local/share/kist/repo"
         self.password = self.write(self.home / "password", "correct horse\n")
         self.password.chmod(0o600)
         (self.bin / "restic").symlink_to(Path(find_restic()).resolve())

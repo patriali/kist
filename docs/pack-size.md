@@ -1,6 +1,6 @@
 # Pack size
 
-`pdbackup` passes `--pack-size=64` to restic (restic's default is 16 MiB).
+`kist` passes `--pack-size=64` to restic (restic's default is 16 MiB).
 
 Measured on 2026-12-29 with restic 0.19.1, 12 CPUs, a RAM-backed disk and about
 620 MiB of generated data (6000 small files, ten 64 MiB files):
