@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import config_files, user_config_path
-from ..config.schema import TEMPLATE
+from ..config.schema import template
 from ..context import Context
 from ..errors import AppError, Exit
 
@@ -22,9 +22,17 @@ def write_private(target: Path, text: str) -> None:
         Path(temporary).unlink(missing_ok=True)
 
 
+def config_target(context: Context) -> Path:
+    if context.config_file:
+        return Path(context.config_file)
+    if context.system_scope:
+        return context.system_dir / "config.toml"
+    return user_config_path(context.env)
+
+
 def init(context: Context) -> Exit:
     console = context.console
-    target = Path(context.config_file or user_config_path(context.env))
+    target = config_target(context)
     dry_run = "dry-run" in context.options
     if target.exists() and "yes" not in context.options and not dry_run:
         if not console.interactive():
@@ -35,7 +43,7 @@ def init(context: Context) -> Exit:
             raise AppError("not overwritten")
     if not dry_run:
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        write_private(target, TEMPLATE)
+        write_private(target, template(context.system_scope))
     if console.json:
         console.data({"path": str(target), "written": not dry_run})
     else:

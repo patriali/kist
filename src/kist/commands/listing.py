@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from ..constants import APP_NAME
 from ..context import Context
 from ..errors import AppError, Exit, UsageError
 from ..restic import Restic
@@ -33,7 +34,8 @@ def list_files(context: Context) -> Exit:
         raise UsageError(f"invalid --type '{kind}' (use f, d or l)")
     config = context.load_config()
     restic = Restic(config, context.env, context.console)
-    nodes = _nodes(restic.output("ls", "--json", "--no-lock", "--", snapshot))
+    ours = [f"--tag={APP_NAME}"] if snapshot == "latest" else []
+    nodes = _nodes(restic.output("ls", "--json", "--no-lock", *ours, "--", snapshot))
 
     top = "/"
     if len(context.operands) > 1:
@@ -164,12 +166,5 @@ def _write(context: Context, found: list[Entry]) -> None:
         ]
     else:
         lines = [_printable(e["path"]) for e in found]
-    if not lines:
-        return
-    try:
+    if lines:
         context.console.result("\n".join(lines))
-        context.console.out.flush()
-    except BrokenPipeError:
-        # "| head" closed the pipe; that is not an error.
-        with Path(os.devnull).open("w") as devnull:
-            os.dup2(devnull.fileno(), context.console.out.fileno())

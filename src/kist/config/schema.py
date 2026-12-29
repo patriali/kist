@@ -1,5 +1,6 @@
 """Every configuration key: its type, default and extra checks."""
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -104,6 +105,23 @@ SCHEMA: "dict[str, Key]" = {
     "hooks.on_failure": Key("list", [], _non_empty_items),
 }
 
+# Root's "~" is /root, a session keyring is rarely available to it, and the user
+# and system backups of one computer must not share a folder.
+SYSTEM_DEFAULTS: "dict[str, Any]" = {
+    "paths": ["/etc", "/root", "/home"],
+    "exclude": [
+        "/root/.cache",
+        "/home/*/.cache",
+        "/home/*/Downloads",
+        "**/node_modules",
+        "**/.venv",
+        "**/__pycache__",
+    ],
+    "repository.path": f"/var/lib/{APP_NAME}/repo",
+    "remote.path": "/my-files/Backups/{hostname}-system",
+    "remote.credentials_store": "pass",
+}
+
 SECTIONS = frozenset(name.split(".")[0] for name in SCHEMA if "." in name)
 DEFAULT_PROFILE = "default"
 
@@ -152,3 +170,20 @@ pre_backup = []
 post_success = []
 on_failure = []
 """
+
+
+def template(system_scope: bool) -> str:
+    """The configuration file that init writes, showing the defaults of the scope."""
+    if not system_scope:
+        return TEMPLATE
+    lines, section = [], ""
+    for line in TEMPLATE.splitlines():
+        if line.startswith("["):
+            section = line.strip("[]").removeprefix("profile.default").lstrip(".")
+        key = line.split(" = ")[0]
+        name = f"{section}.{key}" if section else key
+        if name in SYSTEM_DEFAULTS:
+            # A JSON string or list of strings is also valid TOML.
+            line = f"{key} = {json.dumps(SYSTEM_DEFAULTS[name])}"
+        lines.append(line)
+    return "\n".join(lines) + "\n"

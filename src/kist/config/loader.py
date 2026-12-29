@@ -10,7 +10,7 @@ from typing import Any, Optional
 from ..constants import APP_NAME, ENV_PREFIX, RESERVED_ENV
 from ..errors import ConfigError
 from ..remote_path import RemoteRoot
-from .schema import DEFAULT_PROFILE, SCHEMA, SECTIONS
+from .schema import DEFAULT_PROFILE, SCHEMA, SECTIONS, SYSTEM_DEFAULTS
 from .toml import TOMLDecodeError, loads
 
 BUILT_IN = "built-in default"
@@ -178,6 +178,8 @@ def load(
         raise ConfigError(f"configuration file not found: {explicit}")
     selected = profile or env.get(ENV_PREFIX + "PROFILE") or DEFAULT_PROFILE
     values = {name: key.default for name, key in SCHEMA.items()}
+    if system_scope:
+        values.update(SYSTEM_DEFAULTS)
     origins = {name: BUILT_IN for name in SCHEMA}
     profiles = {DEFAULT_PROFILE}
     files = []

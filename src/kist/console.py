@@ -1,9 +1,11 @@
 """Results go to stdout; diagnostics go to stderr."""
 
 import json
+import os
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, TextIO
 
 from .constants import APP_NAME
@@ -21,10 +23,15 @@ class Console:
     json: bool = False
 
     def result(self, text: str) -> None:
-        print(text, file=self.out)
+        try:
+            print(text, file=self.out, flush=True)
+        except BrokenPipeError:
+            # "| head" stopped reading. The command still finishes its work.
+            with Path(os.devnull).open("w") as devnull:
+                os.dup2(devnull.fileno(), self.out.fileno())
 
     def data(self, value: Any) -> None:
-        print(json.dumps(value, indent=2), file=self.out)
+        self.result(json.dumps(value, indent=2))
 
     def note(self, text: str) -> None:
         if not self.quiet:

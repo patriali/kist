@@ -127,7 +127,8 @@ Hooks are commands run without a shell, for example
 
 To back up files only root can read, see
 [docs/system-scope.md](docs/system-scope.md). Read it first: it is a separate
-backup with its own settings.
+backup with its own settings, and it is **experimental**: it has not been run
+against a real Proton account.
 
 ## Development
 

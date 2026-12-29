@@ -204,3 +204,21 @@ def test_config_check_and_path(box: Sandbox) -> None:
     box.write(box.user_config, "nonsense = 1")
     bad = box.run("config", "check")
     assert bad.code == 4 and str(box.user_config) in bad.err
+
+
+def test_system_scope_has_its_own_defaults_and_file(
+    box: Sandbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("os.geteuid", lambda: 0)
+    box.run("--system", "config", "init")
+    written = box.system_dir / "config.toml"
+    assert written.is_file() and not box.user_config.exists()
+    shown = box.run("--system", "config", "show", "--json").out
+    values = json.loads(shown)["values"]
+    assert values["paths"] == ["/etc", "/root", "/home"]
+    assert values["repository.path"] == "/var/lib/kist/repo"
+    assert values["remote.path"].endswith("-system")
+    assert values["remote.credentials_store"] == "pass"
+    # The written file says the same as the built-in defaults.
+    written.unlink()
+    assert json.loads(box.run("--system", "config", "show", "--json").out)["values"] == values

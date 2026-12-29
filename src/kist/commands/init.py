@@ -5,8 +5,8 @@ import secrets
 import socket
 from pathlib import Path
 
-from ..config import Config, user_config_path
-from ..config.schema import TEMPLATE
+from ..config import Config
+from ..config.schema import template
 from ..constants import APP_NAME
 from ..context import Context
 from ..errors import AppError, ConfigError, Exit
@@ -14,15 +14,7 @@ from ..lock import single_instance
 from ..proton import Proton
 from ..restic import Restic, ResticError
 from ..state import State
-from .config import write_private
-
-
-def _config_target(context: Context) -> Path:
-    if context.config_file:
-        return Path(context.config_file)
-    if context.system_scope:
-        return context.system_dir / "config.toml"
-    return user_config_path(context.env)
+from .config import config_target, write_private
 
 
 def _generate_password(context: Context, config: Config, target: Path) -> Config:
@@ -78,14 +70,16 @@ def _show_recovery(context: Context, config: Config, restic: Restic) -> None:
 
 def init(context: Context) -> Exit:
     console = context.console
-    target = _config_target(context)
+    target = config_target(context)
     if context.dry_run:
         console.result(f"would set up {target}, the repository and the remote folder")
         return Exit.OK
     if not target.exists():
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         # Fix the folder name now: some networks change the hostname.
-        pinned = TEMPLATE.replace("Backups/{hostname}", f"Backups/{socket.gethostname()}")
+        pinned = template(context.system_scope).replace(
+            "Backups/{hostname}", f"Backups/{socket.gethostname()}"
+        )
         write_private(target, pinned)
         console.note(f"wrote {target}")
     config = context.load_config()

@@ -3,10 +3,13 @@
 import json
 import os
 import stat
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 from conftest import Backup, Sandbox
+from test_cli import SRC
 
 from kist import schedule, sysstate
 from kist.doctor import SYSTEMD_MARKER
@@ -262,3 +265,33 @@ def test_list_files_like_ls(vault: Backup) -> None:
         ["latest", "--type=x"],
     ):
         assert vault.run("list", *bad).code == 2
+
+
+def test_a_closed_pipe_is_not_an_error(vault: Backup) -> None:
+    vault.init()
+    env = {**vault.env, "PYTHONPATH": str(SRC)}
+    for args in (["config", "show"], ["status"], ["--help"]):
+        process = subprocess.Popen(
+            [sys.executable, "-m", "kist", *args],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        assert process.stdout is not None and process.stderr is not None
+        process.stdout.close()
+        errors = process.stderr.read()
+        assert (process.wait(), errors) == (0, b""), args
+
+
+def test_latest_means_our_latest(vault: Backup) -> None:
+    vault.add_file("ours")
+    vault.init()
+    vault.ok("backup")
+    other = vault.home / "other"
+    other.mkdir()
+    (other / "foreign").write_text("x")
+    vault.restic("backup", str(other))
+    listing = vault.ok("list", "latest").out
+    assert "ours" in listing and "foreign" not in listing
+    error = vault.run("list", "nope").err
+    assert "no matching ID" in error and "{" not in error

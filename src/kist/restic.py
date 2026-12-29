@@ -1,5 +1,6 @@
 """Running restic. The password reaches it only through its environment variables."""
 
+import contextlib
 import json
 import signal
 import subprocess
@@ -18,6 +19,16 @@ class ResticError(AppError):
     def __init__(self, returncode: int, message: str) -> None:
         super().__init__(message)
         self.returncode = returncode
+
+
+def _readable(stderr: str) -> str:
+    """With --json, restic reports errors as JSON; return just their messages."""
+    lines = []
+    for line in stderr.strip().splitlines():
+        with contextlib.suppress(ValueError, KeyError, TypeError):
+            line = str(json.loads(line)["message"])
+        lines.append(line)
+    return "\n".join(lines)
 
 
 class Restic:
@@ -89,7 +100,7 @@ class Restic:
             [self.binary, *args], env=self.env, capture_output=True, text=True, errors="replace"
         )
         if done.returncode != 0:
-            raise self._failure(done.returncode, done.stderr.strip())
+            raise self._failure(done.returncode, _readable(done.stderr))
         return done.stdout
 
     def stream(
