@@ -149,6 +149,13 @@ be abbreviated; always spell them out. There is no `auth status`.
 local cache that is refreshed by events. **[source]** Whether a one-shot call can
 show stale details after a change from another device is **[unverified]**.
 
+**Path resolution reads parent folders.** To resolve
+`/my-files/Backups/host`, the CLI lists `/my-files` and then `Backups` to find
+each name, so sibling names are decrypted on this machine. A path segment that
+is a node UID is fetched directly instead. **[source]** Phase 3 should try
+storing the remote folder's UID and addressing it that way, after checking the
+UID still points at the configured folder.
+
 **Folder upload** recurses. **[source]** It fails on symlinks, special files and
 mount points, and such a failure drops the rest of that folder's entries. Up to
 5 files upload at once, in 4 MiB blocks.
