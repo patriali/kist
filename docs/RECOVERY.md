@@ -46,7 +46,7 @@ proton-drive filesystem download /my-files/Backups/myhost .
 # Every file but "config" is named after the SHA-256 of its contents.
 # This prints only the files that are damaged or incomplete.
 ( cd myhost && find data index keys snapshots -type f \
-    | while read -r f; do echo "${f##*/}  $f"; done | sha256sum -c --quiet )
+    | while read -r f; do echo "${f##*/}  $f"; done | sha256sum -c | sed '/: OK$/d' )
 
 mkdir -p myhost/locks
 restic -r myhost check
