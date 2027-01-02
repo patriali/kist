@@ -1,4 +1,4 @@
-# `proton-drive` CLI notes (Phase 0)
+# `proton-drive` CLI notes
 
 Checked on 2026-12-29, on Arch Linux x86-64.
 
@@ -13,12 +13,12 @@ Checked on 2026-12-29, on Arch Linux x86-64.
 Evidence tags: **[ran]** observed from the binary, **[source]** read in the
 source, **[unverified]** needs a logged-in test.
 
-No login was done and nothing was written to any Proton account. The binary ran
-with an empty `HOME` and no reachable D-Bus.
+These observations were made without logging in: the binary ran with an empty
+`HOME` and no reachable D-Bus.
 
-## Decisions needed before Phase 1
+## Limits that shape `kist`
 
-### 1. Permanent deletion is unsafe to automate
+### Permanent deletion is unsafe to automate
 
 - `delete` accepts only items already in the trash. `trash` moves them there. **[ran]**
 - A trashed item is addressed as `/trash/<name>`. The CLI walks the **whole
@@ -28,27 +28,26 @@ This reads outside the configured folder, and names such as `config` are not
 unique, so it could permanently delete an unrelated file. UID addressing for
 trash exists only in an unreleased commit (`d6a55d5b`).
 
-**Proposal:** `kist` only ever calls `trash`. It never calls `delete` or
-`empty-trash`. Space is reclaimed when the user empties the trash.
+So `kist` only ever calls `trash`. It never calls `delete` or `empty-trash`.
+Space is reclaimed when you empty the trash.
 
-Related: `max_size = "450GiB"` is about 483 GB, which leaves about 17 GB of the
-500 GB free for trash and old revisions. A lower default such as `400GiB` leaves
-more room. Whether trash counts towards quota is **[unverified]**.
+`max_size` defaults to `400GiB`, which leaves room below a 500 GB quota for trash
+and old revisions. Whether trash counts towards quota is **[unverified]**.
 
-### 2. `create-new-revision` does not repair a damaged file
+### `create-new-revision` does not repair a damaged file
 
 On a name conflict the CLI compares the remote file's *claimed* SHA-1 with the
 local one and skips if equal, before looking at the conflict strategy.
 **[source]** The claimed SHA-1 is metadata written by the uploader, so damaged
 stored bytes would still be skipped.
 
-**Proposal:** when `verify` finds a bad file, trash it, then upload it again.
+So when `verify --repair` finds a bad file, it trashes it, then uploads it again.
 
-The same limit applies to sync rule 6: a matching size and SHA-1 in a listing
-shows that the revision was committed with those claims. Only a download proves
-the bytes.
+The same limit applies to `sync`: a matching size and SHA-1 in a listing shows
+that the revision was committed with those claims. Only a download proves the
+bytes.
 
-### 3. No progress signal to detect a stall
+### No progress signal to detect a stall
 
 - With `--json`, upload prints nothing until the end. Without it, progress is
   drawn only when stdout is a terminal. **[source]**
@@ -56,30 +55,27 @@ the bytes.
   This is one way to hang forever.
 - Request timeouts are 30 s for metadata and 600 s for file data. **[source]**
 
-**Proposal:** upload in bounded batches with a deadline of `stall_timeout` plus
-`batch bytes / minimum rate`. A finer signal (the CLI's log file, or
-`/proc/<pid>/io`) can be tried in the live test.
+So `kist` uploads in bounded batches, each with a deadline of `stall_timeout`
+plus `batch bytes / minimum rate`.
 
-### 4. No `x64-baseline` download for 0.9.0
+### No `x64-baseline` download for 0.9.0
 
 The README at 0.9.0 tells users to use `linux/x64-baseline`, but the download
 page does not list it and both baseline URLs return 404. **[ran]** Listed Linux
 builds: `x64`, `arm64`, `x64-musl`, `arm64-musl`.
 
 So machines without AVX2 may have no official binary. That the `x64` build fails
-on them is Proton's statement, **[unverified]** here.
+on them is Proton's statement, **[unverified]** here. `doctor` detects missing
+AVX2 and points to building from source.
 
-**Proposal:** `doctor` detects missing AVX2, explains this, and points to
-building from source. No download URL is invented.
+## Differences from other descriptions of the CLI
 
-## Corrections to the brief
-
-| Brief says | Found |
+| Expected | Found |
 |---|---|
 | Size is at `activeRevision.value.claimedSize` | `activeRevision.claimedSize`, and `activeRevision.claimedDigests.sha1` (changed in 0.7.0) **[source]** |
 | `delete` may be permanent or go through trash | Permanent, trashed items only **[ran]** |
 | `x64-baseline` build exists | Not published for 0.9.0 **[ran]** |
-| Escape `{ } [ ] * ?` | Escaping does not work reliably. Avoid it (below) |
+| `{ } [ ] * ?` can be escaped | Escaping does not work reliably. Avoid it (below) |
 
 ## Commands and options [ran]
 
@@ -109,7 +105,7 @@ be abbreviated; always spell them out. There is no `auth status`.
 - Upload `-d`: `merge`, `rename`, `replace`, `skip`
 - Download `-f`: `rename`, `remove`, `skip`; `-d` adds `merge`
 - Upload `-t/--skip-thumbnails`
-- `replace` trashes the remote item. `kist` should never pass it.
+- `replace` trashes the remote item. `kist` never passes it.
 - With `--json` and no strategy, a conflict is a failure. **[source]**
 - Download has no timestamp preservation in 0.9.0. restic does not need it.
 - Running with no arguments starts an interactive shell. Always pass a command.
@@ -152,9 +148,8 @@ show stale details after a change from another device is **[unverified]**.
 **Path resolution reads parent folders.** To resolve
 `/my-files/Backups/host`, the CLI lists `/my-files` and then `Backups` to find
 each name, so sibling names are decrypted on this machine. A path segment that
-is a node UID is fetched directly instead. **[source]** Phase 3 should try
-storing the remote folder's UID and addressing it that way, after checking the
-UID still points at the configured folder.
+is a node UID is fetched directly instead. **[source]** `kist` addresses the
+folder by path.
 
 **Folder upload** recurses. **[source]** It fails on symlinks, special files and
 mount points, and such a failure drops the rest of that folder's entries. Up to
@@ -202,31 +197,28 @@ plain hex, and the download target can be `.`. Remote paths are not globbed; onl
 | Log | `~/.local/state/proton-drive-cli/proton-drive.log` |
 
 `PROTON_DRIVE_CACHE_DIR` puts all three in one folder. The log level defaults to
-`DEBUG` and the log was created world-readable (0644), so `kist` should set
-`PROTON_DRIVE_LOG_LEVEL=INFO` and a `077` umask.
+`DEBUG` and the log was created world-readable (0644), so `kist` sets
+`PROTON_DRIVE_LOG_LEVEL=INFO` (unless already set) and a `077` umask.
 
 `version` also contacts proton.me to check for updates. **[source]**
 
-## Design notes that follow
+## How `kist` uses this
 
-- Upload each phase from a staging tree of hard links (`data/xx/<name>`) with
-  folder strategy `merge`, so one call covers many subfolders instead of up to
-  256 calls. Phase order stays `config`/`keys`, `data`, `index`, `snapshots`.
-  To be measured against per-folder batches.
-- Record the tested CLI version (0.9.0) and warn on any other.
-- The fake CLI must copy these quirks: exit 1 for all errors, truncated JSON on
-  failed listings, exit 0 on failed `trash` items, skip-by-claimed-SHA-1, drafts.
+- Each upload batch is a staging tree of hard links (`data/xx/<name>`) uploaded
+  with folder strategy `merge`, so one call covers many subfolders instead of up
+  to 256 calls. Phase order is `config`/`keys`, `data`, `index`, `snapshots`.
+- The tested CLI version (0.9.0) is recorded, and any other gets a warning.
+- The fake CLI used in tests copies these quirks: exit 1 for all errors,
+  truncated JSON on failed listings, exit 0 on failed `trash` items,
+  skip-by-claimed-SHA-1, drafts.
 
-## Still to test with your account (needs permission)
+## Open questions
 
-1. Real JSON from `list`, `info`, `size` and the upload summary.
-2. Whether trash and old revisions count towards quota.
-3. What an interrupted upload leaves, and draft cleanup.
-4. Locked keyring behaviour.
-5. Listing freshness after a change made elsewhere.
-6. Call latency and throughput, for batching and `--pack-size`.
-7. `/trash` is **not** to be listed during these tests.
+These are not settled by the observations above.
 
-## Not yet tested at all
-
-The arm64 and musl binaries were not downloaded or run.
+- Whether trash and old revisions count towards quota.
+- What an interrupted upload leaves, and how drafts are cleaned up.
+- How a locked keyring behaves.
+- Whether listings stay fresh after a change made elsewhere.
+- Call latency and throughput.
+- The arm64 and musl binaries have not been downloaded or run.
