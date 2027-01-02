@@ -33,15 +33,13 @@ anything leaves your computer. Set it up once and it runs every day.
 
 ## 🧭 How it works
 
-```mermaid
-flowchart LR
-    A["💻 Your files"] -->|restic encrypts| B["📦 Local repository"]
-    B -->|proton-drive uploads| C["☁️ Proton Drive"]
-```
+1. [restic](https://restic.net) writes encrypted snapshots of your files to a
+   repository on your local disk.
+2. `kist` mirrors that repository to Proton Drive with Proton's
+   [`proton-drive`](https://proton.me/download/drive/cli/index.html) CLI.
+3. A daily job repeats both.
 
-[restic](https://restic.net) makes the encrypted snapshots, Proton's
-[`proton-drive`](https://proton.me/download/drive/cli/index.html) CLI carries
-them, and `kist` ties the two together. [More detail](docs/how-it-works.md).
+[More detail](docs/how-it-works.md).
 
 > [!WARNING]
 > Kist is young (0.1.0). It has passed a live round trip with a real Proton
