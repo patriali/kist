@@ -1,146 +1,128 @@
-# kist
+<p align="center">
+  <img src="docs/assets/banner.png" alt="Kist: encrypted Linux backups to Proton Drive" width="100%">
+</p>
 
-[![CI](https://github.com/patriali/kist/actions/workflows/ci.yml/badge.svg)](https://github.com/patriali/kist/actions/workflows/ci.yml)
+<p align="center">
+  <a href="https://github.com/patriali/kist/actions/workflows/ci.yml"><img src="https://github.com/patriali/kist/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/version-0.1.0-8b5cf6" alt="Version 0.1.0">
+  <img src="https://img.shields.io/badge/python-3.9%2B-8b5cf6" alt="Python 3.9 or newer">
+  <img src="https://img.shields.io/badge/platform-linux-8b5cf6" alt="Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b5cf6" alt="MIT license"></a>
+</p>
 
-Encrypted Linux backups to Proton Drive.
+<p align="center">
+  <a href="#-quick-start"><b>Quick start</b></a> ·
+  <a href="#-everyday-use"><b>Everyday use</b></a> ·
+  <a href="docs/README.md"><b>Documentation</b></a> ·
+  <a href="docs/troubleshooting.md"><b>Troubleshooting</b></a>
+</p>
 
-1. [`restic`](https://restic.net) writes encrypted, deduplicated snapshots to a
-   repository on local disk.
-2. `kist` mirrors that repository to Proton Drive using Proton's
-   [`proton-drive`](https://proton.me/download/drive/cli/index.html) CLI.
-3. A systemd timer, or cron, runs it daily.
+---
 
-It does no encryption or deduplication of its own and does not talk to Proton's
-API itself. It is not affiliated with Proton or restic.
+**Kist** backs up your Linux machine to your own Proton Drive, encrypted before
+anything leaves your computer. Set it up once and it runs every day.
 
-**Status:** early (0.1.0). The automated tests use a stand-in for `proton-drive`.
-A live round trip against a real Proton account has passed, but it has not had
-long use. Keep another copy of anything you cannot afford to lose.
+|     |     |
+| --- | --- |
+| 🔒 **Encrypted** | Your files are encrypted locally, with a password only you have |
+| 🧩 **Deduplicated** | Each run stores only what changed |
+| ⏱️ **Automatic** | A daily job with systemd or cron |
+| 🔎 **Browsable** | List your backed-up files like with `ls`, without downloading |
+| ♻️ **Recoverable** | Get back one file, or everything on a new computer |
+| 🗑️ **Careful** | Remote files go to the trash, never permanently deleted |
 
-## What is backed up
+## 🧭 How it works
 
-By default, your home folder (dotfiles included) and `/etc`, plus lists of your
-installed packages and enabled services. `~/.cache`, `~/Downloads`,
-`node_modules`, `.venv`, `__pycache__`, folders tagged as caches and the backup
-repository itself are left out. Change `paths` and `exclude` in
-`~/.config/kist/config.toml`.
+```mermaid
+flowchart LR
+    A["💻 Your files"] -->|restic encrypts| B["📦 Local repository"]
+    B -->|proton-drive uploads| C["☁️ Proton Drive"]
+```
 
-This includes secrets such as SSH and GPG keys. They are encrypted before upload;
-anyone with your repository password and the files can read them.
+[restic](https://restic.net) makes the encrypted snapshots, Proton's
+[`proton-drive`](https://proton.me/download/drive/cli/index.html) CLI carries
+them, and `kist` ties the two together. [More detail](docs/how-it-works.md).
 
-**[Read the documentation](docs/README.md)**
+> [!WARNING]
+> Kist is young (0.1.0). It has passed a live round trip with a real Proton
+> account, but has not had long use. Keep another copy of anything you cannot
+> afford to lose.
 
-## Requirements
+## 🚀 Quick start
 
-- Python 3.9 or newer
-- restic 0.17.1 or newer (some distributions ship older ones)
-- proton-drive 0.9.0 (the only version whose behaviour was checked)
-- Free local disk space about the size of your backup, for the repository
+**You need** Python 3.9+, [restic](https://restic.net) 0.17.1+, `proton-drive`
+0.9.0, and free disk space about the size of your backup.
 
-`kist doctor` says what is missing and how to install it.
-
-## Install
+**1. Install**
 
 ```sh
 git clone https://github.com/patriali/kist.git && cd kist
-pipx install .                        # or
-make install PREFIX="$HOME/.local"    # includes man page and completions, or
-make                                  # builds dist/kist.pyz, a single file
+make install PREFIX="$HOME/.local"    # or: pipx install .
 ```
 
-Packages: `make deb`, `make rpm`, and `packaging/PKGBUILD`.
-
-## Set up
+**2. Set up**
 
 ```sh
 proton-drive auth login
-kist init                # configuration, password, repository, remote folder
-kist run                 # first backup and upload
-kist schedule install    # daily
-kist status
+kist init                # password, configuration, remote folder
+kist run                 # first backup
+kist schedule install    # then every day
 ```
 
-**Save the password somewhere off this computer.** `init` shows it once and asks
-you to confirm. See [docs/RECOVERY.md](docs/RECOVERY.md).
+> [!IMPORTANT]
+> **Save your password somewhere off this computer.** `init` shows it once.
+> Without it, nobody can restore your backup.
 
-## Look inside a backup
+Something missing? `kist doctor` tells you what, and how to install it. The full
+walkthrough is in [Getting started](docs/getting-started.md).
 
-```sh
-kist list                                # snapshots
-kist list latest                         # every file in the newest one
-kist list latest ~/Documents -l          # details, below one folder
-kist list latest --type=f -lS | head     # biggest files
-kist list latest ~ --max-depth=1 -lS --human-readable   # biggest folders
-```
-
-Sorting and display options follow `ls` (`-l -S -t -X -U -r -d`); see the man
-page. These read the local repository and download nothing.
-
-## Restore
+## 💡 Everyday use
 
 ```sh
+kist status                             # did the last backup work?
+kist list                               # your snapshots
+kist list latest                        # every file in the newest one
+kist list latest ~/Documents -l         # details for one folder
 kist restore --include="$HOME/Documents/notes.txt" --target="$HOME/restored"
 ```
 
-Files appear under the target with their full path, here
-`~/restored/home/you/Documents/notes.txt`. Name a snapshot ID after `restore` to
-get an older version.
-
-On a new computer, after installing the requirements and signing in:
+New computer? Sign in to Proton Drive, then:
 
 ```sh
 kist restore --from-remote --remote=/my-files/Backups/HOSTNAME --target="$HOME/restored"
 ```
 
-A restore only brings back files. It does not install packages or enable
-services. The lists to do that from are in the restored
-`.local/state/kist/system-state/`. Full instructions, including recovery
-without `kist`, are in [docs/RECOVERY.md](docs/RECOVERY.md).
+See [Restoring](docs/restoring.md) and [Recovery](docs/RECOVERY.md).
 
-## Configuration
+## 📂 What gets backed up
 
-`kist config init` writes every key with its default;
-`kist config show --origin` shows the effective values and where they come from.
-See `man kist` for commands, files and exit codes.
+Your home folder and `/etc`, plus the lists of installed packages and enabled
+services. Caches, `~/Downloads`, `node_modules` and virtual environments are
+skipped. [Change what is included](docs/choosing-files.md).
 
-Hooks are commands run without a shell, for example
-`on_failure = ["notify-send 'Backup failed'"]`. They get `KIST_HOOK_STATUS`.
+- Secrets such as SSH and GPG keys are included, encrypted.
+- Some files in `/etc` can only be read by root, so they are left out. The
+  experimental [system scope](docs/system-scope.md) covers them.
 
-## Things to know
+## 📚 Documentation
 
-- **Trash.** Files removed from the backup are moved to the Proton Drive trash,
-  never deleted. Empty the trash yourself to free the space.
-- **Large removals.** If more than 20% of the remote files would be removed, a
-  scheduled run stops with exit code 6. Check why, then run `kist sync --yes`.
-- **Unreadable files.** As a normal user, parts of `/etc` cannot be read, so a run
-  exits 3. The backup is still made and uploaded. For all of `/etc`, use system
-  scope.
-- **Locked keyring.** A user timer that runs while you are not logged in may find
-  the keyring locked (exit 5). Use `credentials_store = "pass"` there.
-- **Stalls.** `proton-drive` reports no progress, so an upload is stopped when it
-  takes longer than `stall_timeout` plus its size at `min_upload_rate`. On a slow
-  connection, lower `min_upload_rate`.
-- **What a listing proves.** Sync checks the size and SHA-1 recorded on Proton
-  Drive. Only `verify --sample=N` downloads and checks the stored bytes.
+| Guide | When you want to |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Install and make the first backup |
+| [Commands](docs/commands.md) | Look up a command or option |
+| [Configuration](docs/configuration.md) | Change settings |
+| [Scheduling](docs/scheduling.md) | Control when it runs |
+| [Troubleshooting](docs/troubleshooting.md) | Fix a failed run |
 
-## System scope
+[All guides →](docs/README.md)
 
-To back up files only root can read, see
-[docs/system-scope.md](docs/system-scope.md). Read it first: it is a separate
-backup with its own settings, and it is **experimental**: it has not been run
-against a real Proton account.
-
-## Development
+## 🛠️ Development
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 KIST_TEST_RESTIC=$(command -v restic) make check
 ```
 
-Design notes: [proton-drive behaviour](docs/proton-cli-notes.md),
-[pack size](docs/pack-size.md).
+## 📄 License
 
-## License
-
-[MIT](LICENSE). The bundled [`tomli`](src/kist/_vendor/tomli/LICENSE), used on
-Python older than 3.11, is also MIT-licensed.
+[MIT](LICENSE). Kist is not affiliated with Proton or restic.
