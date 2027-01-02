@@ -258,6 +258,13 @@ def test_list_files_like_ls(vault: Backup) -> None:
     assert {e["path"] for e in entries} >= {data + "/new\nline", data + "/sub"}
 
     assert vault.run("list", "latest", data + "/missing").code == 1
+    # One level without sizes does not walk the tree, and shows the same names.
+    assert names("--max-depth=1") == ["new?line", "small.txt", "sub"]
+    assert vault.ok("list", "latest", data + "/small.txt").out == data + "/small.txt\n"
+    top = vault.ok("list", "latest", "/", "--max-depth=1").out.splitlines()
+    assert top and all(line.count("/") == 1 for line in top)
+    # A directory's size still counts everything below it.
+    assert " 5000 " in vault.ok("list", "latest", data + "/sub", "-ld").out
     for bad in (
         ["-S"],
         ["latest", "-S", "-t"],

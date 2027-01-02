@@ -35,12 +35,18 @@ def list_files(context: Context) -> Exit:
     config = context.load_config()
     restic = Restic(config, context.env, context.console)
     ours = [f"--tag={APP_NAME}"] if snapshot == "latest" else []
-    nodes = _nodes(restic.output("ls", "--json", "--no-lock", *ours, "--", snapshot))
-
     top = "/"
     if len(context.operands) > 1:
         # Like ls, a relative path is relative to the current directory.
         top = os.path.normpath(Path(config.expand(context.operands[1])).absolute())
+    # Ask restic only for what will be shown: reading a whole snapshot is slow.
+    # A directory's size needs everything below it.
+    sizes = context.console.json or "long" in context.options or sort == "size"
+    shallow = not sizes and (depth == 1 or "directory" in context.options)
+    where = [top] if shallow or top != "/" else []
+    recursive = ["--recursive"] if where and not shallow else []
+    listing = restic.output("ls", "--json", "--no-lock", *recursive, *ours, "--", snapshot, *where)
+    nodes = _nodes(listing)
     found = _select(nodes, top, "directory" in context.options, depth)
     if kind is not None:
         found = [e for e in found if e["type"] == _TYPES[kind]]
