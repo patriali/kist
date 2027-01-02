@@ -7,6 +7,8 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .. import listcache
+from ..config import Config
 from ..constants import APP_NAME
 from ..context import Context
 from ..errors import AppError, Exit, UsageError
@@ -24,6 +26,9 @@ _TYPES = {"f": "file", "d": "dir", "l": "symlink"}
 
 Entry = dict[str, Any]
 
+# Options that do not change what is listed.
+_GLOBAL = {"config", "profile", "system", "quiet", "verbose", "dry-run", "yes"}
+
 
 def list_files(context: Context) -> Exit:
     snapshot = context.operands[0]
@@ -33,6 +38,17 @@ def list_files(context: Context) -> Exit:
     if kind is not None and kind not in _TYPES:
         raise UsageError(f"invalid --type '{kind}' (use f, d or l)")
     config = context.load_config()
+    plain = (
+        len(context.operands) == 1 and not context.console.json and set(context.options) <= _GLOBAL
+    )
+    if plain:
+        saved = listcache.load(context, config, snapshot)
+        if saved is not None:
+            if saved:
+                context.console.result(saved)
+            return Exit.OK
+    # Read before listing, so a backup made meanwhile makes the saved list stale.
+    names = listcache.snapshot_names(config)
     restic = Restic(config, context.env, context.console)
     ours = [f"--tag={APP_NAME}"] if snapshot == "latest" else []
     top = "/"
@@ -53,9 +69,39 @@ def list_files(context: Context) -> Exit:
     _order(found, sort, context)
     if context.console.json:
         context.console.data(found)
+    elif plain and snapshot == "latest" and not context.dry_run:
+        text = _paths(found)
+        listcache.save(context, config, _ident(listing), names, text)
+        if text:
+            context.console.result(text)
     else:
         _write(context, found)
     return Exit.OK
+
+
+def save_latest(context: Context, config: Config) -> None:
+    """Have `list latest` ready after a backup. Never fails the backup."""
+    if context.dry_run:
+        return
+    try:
+        names = listcache.snapshot_names(config)
+        restic = Restic(config, context.env, context.console)
+        tag = f"--tag={APP_NAME}"
+        listing = restic.output("ls", "--json", "--no-lock", tag, "--", "latest")
+        found = _nodes(listing)
+        _order(found, "name", context)
+        listcache.save(context, config, _ident(listing), names, _paths(found))
+    except (AppError, OSError) as error:
+        context.console.note(f"could not save the file list: {error}")
+
+
+def _ident(listing: str) -> str:
+    """The snapshot's full ID, from the first line of restic's listing."""
+    return str(json.loads(listing.split("\n", 1)[0])["id"])
+
+
+def _paths(found: list[Entry]) -> str:
+    return "\n".join(_printable(e["path"]) for e in found)
 
 
 def _sort_order(context: Context) -> str:

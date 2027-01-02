@@ -138,6 +138,29 @@ def test_wrong_password_and_missing_repository(vault: Backup) -> None:
     assert run.code == 1 and "wrong repository password" in run.err
 
 
+def test_list_latest_is_saved(vault: Backup) -> None:
+    vault.add_file("a")
+    vault.init()
+    vault.ok("backup")
+    saved = Path(vault.env["XDG_CACHE_HOME"]) / "kist" / "list-default.gz"
+    assert saved.stat().st_mode & 0o777 == 0o600
+    first = vault.ok("list", "latest").out
+    assert str(vault.source / "a") in first.splitlines()
+
+    # The saved list needs no restic, and matches what restic would give.
+    assert vault.ok("list", "latest").out == first
+    saved.unlink()
+    assert vault.ok("list", "latest").out == first
+    assert saved.exists()
+
+    # A new snapshot replaces it, and a damaged file is ignored.
+    vault.add_file("b")
+    vault.ok("run")
+    assert str(vault.source / "b") in vault.ok("list", "latest").out.splitlines()
+    saved.write_bytes(b"not gzip")
+    assert str(vault.source / "b") in vault.ok("list", "latest").out.splitlines()
+
+
 def _job_tools(box: Sandbox) -> Path:
     log = box.home / "jobs"
     table = box.home / "crontab"

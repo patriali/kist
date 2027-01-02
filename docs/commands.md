@@ -46,6 +46,10 @@ kist list latest ~/Documents   # below one folder
 Unlike `ls`, everything below is listed, and a folder's size is the total of the
 files inside it.
 
+`kist list latest` on its own prints at once: each backup saves the file names to
+`~/.cache/kist` (`/var/cache/kist` in system scope), unencrypted and readable
+only by you. With a path or options, the list is read from the repository.
+
 ## restore
 
 | Option | Effect |

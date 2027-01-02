@@ -12,6 +12,7 @@ from ..retention import apply_retention
 from ..state import State
 from ..sync_run import run_sync
 from ..units import parse_duration
+from .listing import save_latest
 from .sync import describe as describe_sync
 
 
@@ -82,6 +83,8 @@ def run(context: Context) -> Exit:
             state.stamp("last_success")
             state.update(last_error=None, last_partial=code != Exit.OK)
         hooks("post_success", status)
+        # Last, so that it neither delays the upload nor predates a prune.
+        save_latest(context, config)
     if console.json:
         console.data(result)
     return code
